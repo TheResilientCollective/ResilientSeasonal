@@ -1,0 +1,25 @@
+Package: ResilientSeasonal
+Title: Seasonal Flu and COVID Forecasting
+Version: 0.0.0.9000
+Authors@R: 
+    person("Ruy", "Ribeiro", email = "ruy@lanl.gov", role = c("aut", "cre"))
+    person("Rishi", "Graham", email = "regraham@health.ucsd.edu", role = c("aut", "cre"))
+Description: EpiNow2-based forecasting of seasonal flu and COVID.  Allows for
+  weekly updates and comparisons.
+License: BSD_3_clause + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports: 
+    data.table,
+    EpiNow2 (== 1.7.0),
+    lubridate,
+    readxl,
+    rstan,
+    rstudioapi,
+    epinowcast
+Additional_repositories: https://epinowcast.r-universe.dev
+Suggests: 
+    httr,
+    jsonlite,
+    readr
