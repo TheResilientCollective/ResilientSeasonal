@@ -3,15 +3,19 @@
 # Portal: CoSD-ILI-Report
 # Pages: #1 - weekly summary
 
-rm(list=ls())
+# rm(list=ls())
 
-library(rstudioapi)
-if (interactive()) {
-  setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
-} else {
-  setwd(dirname(sys.frame(1)$ofile))
-}
+# library(rstudioapi)
+# if (interactive()) {
+#   setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
+# } else {
+#   setwd(dirname(sys.frame(1)$ofile))
+# }
 
+# Configure file paths (only set if not already defined)
+if (!exists("current_data_dir")) current_data_dir <- "./CurrentData/"
+if (!exists("results_dir")) results_dir <- "./Results/"
+if (!exists("portal_dir")) portal_dir <- "./ForAirTable/"
 
 #library(EpiNow2)
 library(ggplot2)
@@ -21,20 +25,20 @@ library(gridExtra)
 library(data.table)
 
 
-fileDat <- grep(pattern = "RSV", list.files("./CurrentData/", full.names = F), value = T)
-datRSV <- read_excel(paste0("./CurrentData/",fileDat))
-fileDat <- grep(pattern = "FLU", list.files("./CurrentData/", full.names = F), value = T)
-datFLU <- read_excel(paste0("./CurrentData/",fileDat))
-fileDat <- grep(pattern = "COVID", list.files("./CurrentData/", full.names = F), value = T)
-datCOVID <- read_excel(paste0("./CurrentData/",fileDat))
+fileDat <- grep(pattern = "RSV", list.files(current_data_dir, full.names = F), value = T)
+datRSV <- read_excel(paste0(current_data_dir,fileDat))
+fileDat <- grep(pattern = "FLU", list.files(current_data_dir, full.names = F), value = T)
+datFLU <- read_excel(paste0(current_data_dir,fileDat))
+fileDat <- grep(pattern = "COVID", list.files(current_data_dir, full.names = F), value = T)
+datCOVID <- read_excel(paste0(current_data_dir,fileDat))
 
 forName <- as.Date(max(datCOVID$epiweek_start))+6
 forName <- format(forName,"%b%d-%Y")
-fileName <- paste0("./Results/epinow-COVID-",forName)
+fileName <- paste0(results_dir, "epinow-COVID-",forName)
 resCOVID <- readRDS(fileName)
-fileName <- paste0("./Results/epinow-Influenza-",forName)
+fileName <- paste0(results_dir, "epinow-Influenza-",forName)
 resFLU <- readRDS(fileName)
-fileName <- paste0("./Results/epinow-RSV-",forName)
+fileName <- paste0(results_dir, "epinow-RSV-",forName)
 resRSV <- readRDS(fileName)
 
 ### COVID
@@ -71,7 +75,7 @@ tempReport$Upper20 <- NA
 tempReport$Upper50 <- NA
 tempReport$Upper90 <- NA
 #auxDataSet <- data.frame(Disease=auxD, epiweek_start=est_report1$date, cases=NA, Lower=est_report1$lower_90, Upper=est_report1$upper_90)
-#tempReport <- rbind(tempReport,auxDataSet) 
+#tempReport <- rbind(tempReport,auxDataSet)
 #auxInd <- which(dataDis$epiweek_start>=auxDate)
 
 #for (ii in auxInd) {
@@ -82,7 +86,7 @@ tempReport$Upper90 <- NA
 for (ii in 1:length(tempReport$Disease)) {
   auxInd <- which(est_report1$date==tempReport$epiweek_start[ii])
   if (length(auxInd)==0) next
-  else { 
+  else {
     tempReport[ii, 4:10] <- c(est_report1[auxInd, 4], est_report1[auxInd, 6:11])
   }
 }
@@ -103,10 +107,10 @@ for (ii in auxInd:auxInd2) {
 
 
 
-write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste("./ForAirTable/",auxD,"_Rt.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste("./ForAirTable/",auxD,"_infections.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste("./ForAirTable/",auxD,"_reports.csv", sep=""),row.names = F, na="")
-write.csv(tempReport, file=paste("./ForAirTable/",auxD,"_reports.csv", sep=""),row.names = F, na="")
+write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste(portal_dir,auxD,"_Rt.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste(portal_dir,auxD,"_infections.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste(portal_dir,auxD,"_reports.csv", sep=""),row.names = F, na="")
+write.csv(tempReport, file=paste(portal_dir,auxD,"_reports.csv", sep=""),row.names = F, na="")
 
 
 ### INFLUENZA
@@ -152,7 +156,7 @@ tempReport$Upper90 <- NA
 for (ii in 1:length(tempReport$Disease)) {
   auxInd <- which(est_report1$date==tempReport$epiweek_start[ii])
   if (length(auxInd)==0) next
-  else { 
+  else {
     tempReport[ii, 4:10] <- c(est_report1[auxInd, 4], est_report1[auxInd, 6:11])
   }
 }
@@ -171,10 +175,10 @@ for (ii in auxInd:auxInd2) {
   st <- st+1
 }
 
-write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste("./ForAirTable/",auxD,"_Rt.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste("./ForAirTable/",auxD,"_infections.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste("./ForAirTable/",auxD,"_reports.csv", sep=""),row.names = F, na="")
-write.csv(tempReport, file=paste("./ForAirTable/",auxD,"_reports.csv", sep=""),row.names = F, na="")
+write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste(portal_dir,auxD,"_Rt.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste(portal_dir,auxD,"_infections.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste(portal_dir,auxD,"_reports.csv", sep=""),row.names = F, na="")
+write.csv(tempReport, file=paste(portal_dir,auxD,"_reports.csv", sep=""),row.names = F, na="")
 
 
 ### RSV
@@ -218,7 +222,7 @@ tempReport$Upper90 <- NA
 for (ii in 1:length(tempReport$Disease)) {
   auxInd <- which(est_report1$date==tempReport$epiweek_start[ii])
   if (length(auxInd)==0) next
-  else { 
+  else {
     tempReport[ii, 4:10] <- c(est_report1[auxInd, 4], est_report1[auxInd, 6:11])
   }
 }
@@ -238,19 +242,19 @@ for (ii in auxInd:auxInd2) {
 }
 
 
-write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste("./ForAirTable/",auxD,"_Rt.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste("./ForAirTable/",auxD,"_infections.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste("./ForAirTable/",auxD,"_reports.csv", sep=""),row.names = F, na="")
-write.csv(tempReport, file=paste("./ForAirTable/",auxD,"_reports.csv", sep=""),row.names = F, na="")
+write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste(portal_dir,auxD,"_Rt.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste(portal_dir,auxD,"_infections.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste(portal_dir,auxD,"_reports.csv", sep=""),row.names = F, na="")
+write.csv(tempReport, file=paste(portal_dir,auxD,"_reports.csv", sep=""),row.names = F, na="")
 
 
 
 #### FOR Hospitals
-fileName <- paste0("./Results/epinow-COVID-hosp-",forName)
+fileName <- paste0(results_dir, "epinow-COVID-hosp-",forName)
 resCOVID <- readRDS(fileName)
-fileName <- paste0("./Results/epinow-Influenza-hosp-",forName)
+fileName <- paste0(results_dir, "epinow-Influenza-hosp-",forName)
 resFLU <- readRDS(fileName)
-fileName <- paste0("./Results/epinow-RSV-hosp-",forName)
+fileName <- paste0(results_dir, "epinow-RSV-hosp-",forName)
 resRSV <- readRDS(fileName)
 
 ### COVID
@@ -276,13 +280,13 @@ est_report2 <- subset(est_report1, !is.na(est_report1$Observations) | est_report
 
 auxDate <- max(as.Date(obsCases$date))
 newDates <- seq(as.Date(auxDate+7),max(est_report2$date) ,by=7)
-est_report2 <- subset(est_report2, est_report2$date<=auxDate | est_report2$date %in% newDates) 
+est_report2 <- subset(est_report2, est_report2$date<=auxDate | est_report2$date %in% newDates)
 
 
-write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste("./ForAirTable/",auxD,"hosp_Rt.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste("./ForAirTable/",auxD,"hosp_infections.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste("./ForAirTable/",auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
-write.csv(est_report2, file=paste("./ForAirTable/",auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
+write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste(portal_dir,auxD,"hosp_Rt.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste(portal_dir,auxD,"hosp_infections.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste(portal_dir,auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
+write.csv(est_report2, file=paste(portal_dir,auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
 
 
 ### INFLUENZA
@@ -308,12 +312,12 @@ est_report2 <- subset(est_report1, !is.na(est_report1$Observations) | est_report
 
 auxDate <- max(as.Date(obsCases$date))
 newDates <- seq(as.Date(auxDate+7),max(est_report2$date) ,by=7)
-est_report2 <- subset(est_report2, est_report2$date<=auxDate | est_report2$date %in% newDates) 
+est_report2 <- subset(est_report2, est_report2$date<=auxDate | est_report2$date %in% newDates)
 
-write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste("./ForAirTable/",auxD,"hosp_Rt.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste("./ForAirTable/",auxD,"hosp_infections.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste("./ForAirTable/",auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
-write.csv(est_report2, file=paste("./ForAirTable/",auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
+write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste(portal_dir,auxD,"hosp_Rt.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste(portal_dir,auxD,"hosp_infections.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste(portal_dir,auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
+write.csv(est_report2, file=paste(portal_dir,auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
 
 
 
@@ -340,13 +344,13 @@ est_report2 <- subset(est_report1, !is.na(est_report1$Observations) | est_report
 
 auxDate <- max(as.Date(obsCases$date))
 newDates <- seq(as.Date(auxDate+7),max(est_report2$date) ,by=7)
-est_report2 <- subset(est_report2, est_report2$date<=auxDate | est_report2$date %in% newDates) 
+est_report2 <- subset(est_report2, est_report2$date<=auxDate | est_report2$date %in% newDates)
 
 
-write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste("./ForAirTable/",auxD,"hosp_Rt.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste("./ForAirTable/",auxD,"hosp_infections.csv", sep=""),row.names = F)
-#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste("./ForAirTable/",auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
-write.csv(est_report2, file=paste("./ForAirTable/",auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
+write.csv(cbind(Disease=auxD, est_Rt[,-3]), file=paste(portal_dir,auxD,"hosp_Rt.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_inf[,-3]), file=paste(portal_dir,auxD,"hosp_infections.csv", sep=""),row.names = F)
+#write.csv(cbind(Disease=auxD, est_report[,-3]), file=paste(portal_dir,auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
+write.csv(est_report2, file=paste(portal_dir,auxD,"hosp_reports.csv", sep=""),row.names = F, na="")
 
 
 
