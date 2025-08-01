@@ -348,7 +348,8 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' for external portal consumption. Automatically handles directory creation,
 #' data loading, and output date determination.
 #'
-#' @param base_path Character string: base directory path containing subdirectories
+#' @param base_dir Base directory containing input files (CurrentData/, Results/)
+#' @param work_dir Output directory for portal files (defaults to base_dir for backward compatibility)
 #'
 #' @return NULL (creates multiple CSV files as side effects)
 #'
@@ -379,10 +380,10 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' # Process for specific directory structure
 #' generate_all_portal_files("/path/to/epinow2/analysis")
 #' }
-generate_all_portal_files <- function(base_path = ".") {
-  current_data_dir <- paste0(base_path, "/CurrentData/")
-  results_dir <- paste0(base_path, "/Results/")
-  portal_dir <- paste0(base_path, "/ForAirTable/")
+generate_all_portal_files <- function(base_dir = ".", work_dir = base_dir) {
+  current_data_dir <- paste0(base_dir, "/CurrentData/")
+  results_dir <- paste0(work_dir, "/Results/")
+  portal_dir <- paste0(work_dir, "/ForAirTable/")
   if (!dir.exists(portal_dir)) {
     dir.create(portal_dir)
   }
