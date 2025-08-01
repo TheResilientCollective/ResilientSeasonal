@@ -91,6 +91,34 @@ To render this README:
 devtools::build_readme()
 ```
 
+## Refactoring Notes
+
+In repackaging this code and refactoring for use with ResilientSims api, I (Rishi)
+have tried to ensure backward compatibility as much as possible.  Some things
+I have changed for ease of use or standardization:
+
+- generated figure filenames all start with lower case virus name and "-".  Previously this was mostly true, but there were a few "RSV-" files along with the "rsv-" files.
+
+- hardcoded paths to input and output directories have been parameterized
+  - the rds files for report delay input were located relative to scripts and are
+  now found under a parameterized ReportDelays directory
+  - the expected filename report-delays-influenza.RDS has been changed to
+  report-delays-Influenza.RDS so that all 3 files use the virus_name variable directly
+
+- extra figures generated here
+  - I extracted the figure generation logic into reusable functions and some of them
+  are now called from a loop, generating some extra figures
+
+- bug in rsv-Rt-cases-hosp_Apr26-2025.png plot generation
+  - original make-figures.R line 389 was using the plot from the wrong run
+  
+- results files now use ".rds" extension
+  - this helps with file type recognition
+  
+- changed Rt priors to LogNormal distribution rather than list of hyper parameters
+  - specifying as a list is deprecated
+  - internally, these were fed to LogNormal, so I just pulled that out
+
 ## License
 
 GPL (>= 3)
