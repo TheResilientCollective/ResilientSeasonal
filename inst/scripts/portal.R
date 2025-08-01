@@ -46,16 +46,16 @@ library(data.table)
 #' @details
 #' File pattern mapping:
 #' - COVID → "COVID" pattern in Excel filename
-#' - Influenza → "FLU" pattern in Excel filename  
+#' - Influenza → "FLU" pattern in Excel filename
 #' - RSV → "RSV" pattern in Excel filename
-#' 
+#'
 #' Expected RDS filename format: epinow-{virus_name}-{output_date}.rds
 #'
 #' @examples
 #' \dontrun{
 #' covid_data <- load_virus_data_and_results(
 #'   data_dir = "./CurrentData/",
-#'   results_dir = "./Results/", 
+#'   results_dir = "./Results/",
 #'   virus_name = "COVID",
 #'   output_date = "Apr26-2025"
 #' )
@@ -117,7 +117,7 @@ load_virus_data_and_results <- function(data_dir, results_dir, virus_name, outpu
 #' Creates two output files:
 #' - {virus_name}_Rt.csv: R_t estimates with confidence intervals
 #' - {virus_name}_reports.csv: Combined historical + forecast case data
-#' 
+#'
 #' Processing steps:
 #' 1. Extracts R_t and reported_cases estimates from EpiNow2 results
 #' 2. Merges observed data with estimates by matching dates
@@ -203,7 +203,7 @@ standardize_partial_data_labels <- function(data_frame) {
 #' 3. Fills estimates for dates that match historical data
 #' 4. Extends data range for forecast-only dates beyond historical period
 #' 5. Creates weekly forecast sequence from last historical date + 7 days
-#' 
+#'
 #' Date handling: Uses 7-day increments for weekly forecast extension
 #' Missing values: Uses NA for dates without estimates or observations
 create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
@@ -282,12 +282,12 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
 #' Creates two output files:
 #' - {virus_name}hosp_Rt.csv: Hospitalization R_t estimates with confidence intervals
 #' - {virus_name}hosp_reports.csv: Hospital admission data (observed + forecasts)
-#' 
+#'
 #' Key differences from case processing:
 #' - Filters to observed data and forecasts only (no historical extension)
 #' - Uses weekly forecast intervals starting from last observation date + 7 days
 #' - More selective date filtering for hospital-specific reporting needs
-#' 
+#'
 #' Processing steps:
 #' 1. Extracts R_t and reported_cases (admissions) from EpiNow2 results
 #' 2. Merges observed admissions with estimates by date matching
@@ -356,17 +356,17 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' Required input directories:
 #' - {base_path}/CurrentData/: Excel files with virus surveillance data
 #' - {base_path}/Results/: EpiNow2 RDS result files
-#' 
+#'
 #' Created output directory:
 #' - {base_path}/ForAirTable/: CSV files for portal consumption
-#' 
+#'
 #' Output files generated (12 total):
 #' - Cases: COVID_Rt.csv, COVID_reports.csv, Influenza_Rt.csv, Influenza_reports.csv, RSV_Rt.csv, RSV_reports.csv
 #' - Hospitalizations: COVIDhosp_Rt.csv, COVIDhosp_reports.csv, Influenzahosp_Rt.csv, Influenzahosp_reports.csv, RSVhosp_Rt.csv, RSVhosp_reports.csv
-#' 
+#'
 #' Processing workflow:
 #' 1. Loads Excel data files for all three viruses
-#' 2. Determines output date from most recent COVID data + 6 days  
+#' 2. Determines output date from most recent COVID data + 6 days
 #' 3. Processes cases data for each virus using EpiNow2 results
 #' 4. Processes hospitalization data (with graceful handling of missing files)
 #' 5. Exports standardized CSV files with Disease columns and confidence intervals
@@ -375,7 +375,7 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' \dontrun{
 #' # Process all portal files for current directory
 #' generate_all_portal_files(".")
-#' 
+#'
 #' # Process for specific directory structure
 #' generate_all_portal_files("/path/to/epinow2/analysis")
 #' }

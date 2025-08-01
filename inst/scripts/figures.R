@@ -7,7 +7,7 @@
 #'
 #' Key features:
 #' - Multi-virus incidence comparison plots
-#' - Year-over-year seasonal pattern analysis  
+#' - Year-over-year seasonal pattern analysis
 #' - EpiNow2 forecast visualization (R_t, infections, hospitalizations)
 #' - Forecast validation against observed data
 #' - Cross-virus R_t comparisons (cases vs hospitalizations)
@@ -184,7 +184,7 @@ load_virus_data <- function(data_dir, virus_name, filename = NULL) {
 #'
 #' @param paths List containing directory paths (figures_dir for output)
 #' @param covid_data Data frame with COVID-19 case data (requires epiweek_start, cases columns)
-#' @param flu_data Data frame with Influenza case data (requires epiweek_start, cases columns)  
+#' @param flu_data Data frame with Influenza case data (requires epiweek_start, cases columns)
 #' @param rsv_data Data frame with RSV case data (requires epiweek_start, cases columns)
 #' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY")
 #'
@@ -201,7 +201,7 @@ load_virus_data <- function(data_dir, virus_name, filename = NULL) {
 #' create_current_year_comparison(
 #'   paths = list(figures_dir = "./Figures/"),
 #'   covid_data = covid_df,
-#'   flu_data = flu_df, 
+#'   flu_data = flu_df,
 #'   rsv_data = rsv_df,
 #'   output_date = "Apr26-2025"
 #' )
@@ -260,7 +260,7 @@ create_current_year_comparison <- function(paths, covid_data, flu_data,
 #'
 #' @details
 #' Output file: {virus_name_lower}-compare-years-{output_date}.png
-#' Resolution: 8x5.2 inches at 300 DPI  
+#' Resolution: 8x5.2 inches at 300 DPI
 #' Color scheme: 2022 (blue), 2023 (dark green), 2024 (red), 2025 (orange)
 #' COVID-19 special handling: Starts from April 2022 instead of January 2022
 #' Year filtering: Automatically filters data into year ranges and only plots years with data
@@ -270,7 +270,7 @@ create_current_year_comparison <- function(paths, covid_data, flu_data,
 #' create_year_comparison(
 #'   paths = list(figures_dir = "./Figures/"),
 #'   virus_data = covid_df,
-#'   virus_name = "COVID", 
+#'   virus_name = "COVID",
 #'   output_date = "Apr26-2025"
 #' )
 #' }
@@ -366,7 +366,7 @@ relabel_partial_data_legend <- function(plot_data) {
 #' appropriate labeling and specialized plot types.
 #'
 #' @param paths List containing directory paths (results_dir, figures_dir, current_data_dir)
-#' @param virus_name Character string: "COVID", "Influenza", or "RSV"  
+#' @param virus_name Character string: "COVID", "Influenza", or "RSV"
 #' @param data_type Character string: "cases" for case data or "hosp" for hospitalizations
 #' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY")
 #'
@@ -375,7 +375,7 @@ relabel_partial_data_legend <- function(plot_data) {
 #' @details
 #' Creates multiple plot types:
 #' - R_t estimate plot: {virus}-Rt[-hosp]-{date}.png
-#' - Infections/cases plot: {virus}-infections[-hosp]-{date}.png  
+#' - Infections/cases plot: {virus}-infections[-hosp]-{date}.png
 #' - Validation plot: {virus}-{type}-{prev_date}vsReal-{date}.png
 #' - R_t comparison (cases only): {virus}-Rt-cases-hosp_{date}.png
 #' - Hospital reports (hosp only): {virus}-hosp-{date}.png
@@ -389,7 +389,7 @@ relabel_partial_data_legend <- function(plot_data) {
 #' create_forecast_plots(
 #'   paths = list(results_dir = "./Results/", figures_dir = "./Figures/"),
 #'   virus_name = "COVID",
-#'   data_type = "cases", 
+#'   data_type = "cases",
 #'   output_date = "Apr26-2025"
 #' )
 #' }
@@ -476,7 +476,7 @@ create_forecast_plots <- function(paths, virus_name, data_type = "cases", output
 #' @details
 #' Output file: {virus}-{type}-{prev_date}vsReal-{output_date}.png
 #' where {type} is "infections" for cases or "hosp" for hospitalizations
-#' 
+#'
 #' Resolution: 8x5.2 inches at 300 DPI
 #' Validation method: Red bars show last 3 actual observations overlaid on forecast
 #' Previous date calculation: Automatically calculated as max(data$date) - 1
@@ -488,7 +488,7 @@ create_forecast_plots <- function(paths, virus_name, data_type = "cases", output
 #'   paths = paths_list,
 #'   virus_name = "COVID",
 #'   data_type = "cases",
-#'   output_date = "Apr26-2025", 
+#'   output_date = "Apr26-2025",
 #'   date_breaks = seq(as.Date("2025-03-01"), as.Date("2025-05-01"), by = 7)
 #' )
 #' }
@@ -545,16 +545,16 @@ create_validation_plot <- function(paths, virus_name, data_type, output_date, da
   dev.off()
 }
 
-#' Create R_t comparison between cases and hospitalizations  
+#' Create R_t comparison between cases and hospitalizations
 #'
-#' Generates a comparison plot showing R_t estimates from both case data and 
+#' Generates a comparison plot showing R_t estimates from both case data and
 #' hospitalization data for the same virus. Overlays hospitalization R_t
 #' (line + ribbon) on top of the cases R_t plot to compare the two estimates.
 #' Includes special styling for RSV with enhanced ribbon visibility.
 #'
 #' @param paths List containing directory paths (results_dir, figures_dir)
 #' @param virus_name Character string: "COVID", "Influenza", or "RSV"
-#' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY") 
+#' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY")
 #' @param date_breaks Vector of Date objects for x-axis breaks
 #' @param cases_rt_plot ggplot object containing the cases R_t plot from EpiNow2
 #'
@@ -563,15 +563,15 @@ create_validation_plot <- function(paths, virus_name, data_type, output_date, da
 #' @details
 #' Output file: {virus}-Rt-cases-hosp_{output_date}.png
 #' Resolution: 8x5.2 inches at 300 DPI
-#' 
+#'
 #' Overlay method:
 #' - Base plot: Cases R_t estimates (from cases_rt_plot parameter)
 #' - Overlay: Hospitalizations R_t median line + 20% confidence ribbon
-#' 
+#'
 #' Special RSV styling:
 #' - Ribbon color: violetred2 with alpha 0.8 (more visible)
 #' - Other viruses: black ribbon with alpha 0.1 (subtle)
-#' 
+#'
 #' Data extraction: Uses data.table to extract R_t estimates from hospitalization results
 #' Graceful handling: Returns early if hospitalization results file not found
 #'
