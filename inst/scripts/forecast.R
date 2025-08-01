@@ -294,12 +294,13 @@ gen_virus_parameters <- function(virus_name) {
 #' Base path must contain CurrenData and ReportDelays subdirs.  If none exists,
 #' a Results subdir will be created.
 #'
-#' @param base_path Base path for file io
+#' @param base_dir Base directory containing input files (CurrentData/, ReportDelays/)
+#' @param work_dir Output directory for results (defaults to base_dir for backward compatibility)
 #'
-generate_all_forecasts <- function(base_path) {
-  paths = list(current_data_dir=paste0(base_path, "/CurrentData/"),
-               report_delays_dir=paste0(base_path, "/ReportDelays/"),
-               results_dir=paste0(base_path, "/Results/"))
+generate_all_forecasts <- function(base_dir, work_dir = base_dir) {
+  paths = list(current_data_dir=paste0(base_dir, "/CurrentData/"),
+               report_delays_dir=paste0(base_dir, "/ReportDelays/"),
+               results_dir=paste0(work_dir, "/Results/"))
   if (!dir.exists(paths$results_dir)) {
     dir.create(paths$results_dir)
   }

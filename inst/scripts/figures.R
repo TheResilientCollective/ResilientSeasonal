@@ -677,12 +677,13 @@ create_hospital_plots <- function(paths, virus_name, output_date, date_breaks, r
 #' Base path must contain CurrenData and Results subdirs.  If none exists,
 #' a Figures subdir will be created.
 #'
-#' @param base_path Base path for file io
+#' @param base_dir Base directory containing input files (CurrentData/, Results/)
+#' @param work_dir Output directory for figures (defaults to base_dir for backward compatibility)
 #'
-generate_all_figures <- function(base_path = ".") {
-  paths = list(current_data_dir=paste0(base_path, "/CurrentData/"),
-               results_dir=paste0(base_path, "/Results/"),
-               figures_dir=paste0(base_path, "/Figures/"))
+generate_all_figures <- function(base_dir = ".", work_dir = base_dir) {
+  paths = list(current_data_dir=paste0(base_dir, "/CurrentData/"),
+               results_dir=paste0(work_dir, "/Results/"),
+               figures_dir=paste0(work_dir, "/Figures/"))
   if (!dir.exists(paths$figures_dir)) {
     dir.create(paths$figures_dir)
   }
