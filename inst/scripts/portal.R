@@ -54,8 +54,8 @@ library(data.table)
 #' @examples
 #' \dontrun{
 #' covid_data <- load_virus_data_and_results(
-#'   data_dir = "./CurrentData/",
-#'   results_dir = "./Results/",
+#'   data_dir = "./CurrentData",
+#'   results_dir = "./Results",
 #'   virus_name = "COVID",
 #'   output_date = "Apr26-2025"
 #' )
@@ -82,10 +82,10 @@ load_virus_data_and_results <- function(data_dir, results_dir, virus_name, outpu
     stop("No data file found for ", virus_name)
   }
 
-  virus_data <- read_excel(paste0(data_dir, data_file))
+  virus_data <- read_excel(file.path(data_dir, data_file))
 
   # Load results
-  results_file <- paste0(results_dir, "epinow-", virus_name, "-", output_date, ".rds")
+  results_file <- file.path(results_dir, paste0("epinow-", virus_name, "-", output_date, ".rds"))
   if (!file.exists(results_file)) {
     stop("Results file not found: ", results_file)
   }
@@ -162,8 +162,8 @@ process_cases_data <- function(virus_name, virus_data, virus_results, portal_dir
   temp_report <- create_comprehensive_report(virus_name, virus_data, est_report1)
 
   # Write output files
-  rt_file <- paste0(portal_dir, virus_name, "_Rt.csv")
-  reports_file <- paste0(portal_dir, virus_name, "_reports.csv")
+  rt_file <- file.path(portal_dir, paste0(virus_name, "_Rt.csv"))
+  reports_file <- file.path(portal_dir, paste0(virus_name, "_reports.csv"))
 
   write.csv(cbind(Disease = virus_name, est_Rt[, -3]), file = rt_file, row.names = FALSE)
   write.csv(temp_report, file = reports_file, row.names = FALSE, na = "")
@@ -331,8 +331,8 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
   est_report2 <- subset(est_report2, date_condition)
 
   # Write output files
-  rt_file <- paste0(portal_dir, virus_name, "hosp_Rt.csv")
-  reports_file <- paste0(portal_dir, virus_name, "hosp_reports.csv")
+  rt_file <- file.path(portal_dir, paste0(virus_name, "hosp_Rt.csv"))
+  reports_file <- file.path(portal_dir, paste0(virus_name, "hosp_reports.csv"))
 
   write.csv(cbind(Disease = virus_name, est_rt[, -3]),
             file = rt_file, row.names = FALSE)
@@ -345,21 +345,15 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #'
 #' Main orchestration function that processes all viruses (COVID, Influenza, RSV)
 #' for both cases and hospitalizations data, creating comprehensive CSV exports
-#' for external portal consumption. Automatically handles directory creation,
-#' data loading, and output date determination.
+#' for external portal consumption. Uses the standardized paths structure with
+#' input data and results directories.
 #'
-#' @param base_dir Base directory containing input files (CurrentData/, Results/)
-#' @param work_dir Output directory for portal files (defaults to base_dir for backward compatibility)
+#' @param paths Named list containing all required directory paths:
+#'   \item{current_data_dir}{Directory containing current surveillance data}
+#'   \item{results_dir}{Directory containing EpiNow2 forecast results}
+#'   \item{portal_dir}{Output directory for portal CSV files}
 #'
 #' @return NULL (creates multiple CSV files as side effects)
-#'
-#' @details
-#' Required input directories:
-#' - {base_path}/CurrentData/: Excel files with virus surveillance data
-#' - {base_path}/Results/: EpiNow2 RDS result files
-#'
-#' Created output directory:
-#' - {base_path}/ForAirTable/: CSV files for portal consumption
 #'
 #' Output files generated (12 total):
 #' - Cases: COVID_Rt.csv, COVID_reports.csv, Influenza_Rt.csv, Influenza_reports.csv, RSV_Rt.csv, RSV_reports.csv
@@ -380,24 +374,22 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' # Process for specific directory structure
 #' generate_all_portal_files("/path/to/epinow2/analysis")
 #' }
-generate_all_portal_files <- function(base_dir = ".", work_dir = base_dir) {
-  current_data_dir <- paste0(base_dir, "/CurrentData/")
-  results_dir <- paste0(work_dir, "/Results/")
-  portal_dir <- paste0(work_dir, "/ForAirTable/")
-  if (!dir.exists(portal_dir)) {
-    dir.create(portal_dir)
-  }
+generate_all_portal_files <- function(paths) {
+  cat("Using paths:\n")
+  cat("  Current data:", paths$current_data_dir, "\n")
+  cat("  Results input:", paths$results_dir, "\n")
+  cat("  Portal output:", paths$portal_dir, "\n")
 
   # Load data files
   cat("Loading virus data files...\n")
-  file_rsv <- grep(pattern = "RSV", list.files(current_data_dir, full.names = FALSE), value = TRUE)
-  dat_rsv <- read_excel(paste0(current_data_dir, file_rsv))
+  file_rsv <- grep(pattern = "RSV", list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
+  dat_rsv <- read_excel(file.path(paths$current_data_dir, file_rsv))
 
-  file_flu <- grep(pattern = "FLU", list.files(current_data_dir, full.names = FALSE), value = TRUE)
-  dat_flu <- read_excel(paste0(current_data_dir, file_flu))
+  file_flu <- grep(pattern = "FLU", list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
+  dat_flu <- read_excel(file.path(paths$current_data_dir, file_flu))
 
-  file_covid <- grep(pattern = "COVID", list.files(current_data_dir, full.names = FALSE), value = TRUE)
-  dat_covid <- read_excel(paste0(current_data_dir, file_covid))
+  file_covid <- grep(pattern = "COVID", list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
+  dat_covid <- read_excel(file.path(paths$current_data_dir, file_covid))
 
   # Determine output date from most recent COVID data
   output_date <- format(as.Date(max(dat_covid$epiweek_start)) + 6, "%b%d-%Y")
@@ -409,17 +401,17 @@ generate_all_portal_files <- function(base_dir = ".", work_dir = base_dir) {
   virus_data <- list(COVID = dat_covid, Influenza = dat_flu, RSV = dat_rsv)
 
   for (virus in viruses) {
-    virus_data_results <- load_virus_data_and_results(current_data_dir, results_dir, virus, output_date)
-    process_cases_data(virus, virus_data_results$data, virus_data_results$results, portal_dir)
+    virus_data_results <- load_virus_data_and_results(paths$current_data_dir, paths$results_dir, virus, output_date)
+    process_cases_data(virus, virus_data_results$data, virus_data_results$results, paths$portal_dir)
   }
 
   # Process hospital data for all viruses
   cat("\n=== Processing Hospital Data ===\n")
   for (virus in viruses) {
-    hosp_file <- paste0(results_dir, "epinow-", virus, "-hosp-", output_date, ".rds")
+    hosp_file <- file.path(paths$results_dir, paste0("epinow-", virus, "-hosp-", output_date, ".rds"))
     if (file.exists(hosp_file)) {
       hosp_results <- readRDS(hosp_file)
-      process_hospital_data(virus, hosp_results, portal_dir)
+      process_hospital_data(virus, hosp_results, paths$portal_dir)
     } else {
       cat("Warning: Hospital results file not found for", virus, "\n")
     }
