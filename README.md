@@ -10,34 +10,36 @@
 **EpiNow2-based forecasting simulator for seasonal respiratory viruses
 (COVID-19, Influenza, RSV)**
 
-ResilientSeasonal provides a containerized forecasting system that
+ResilientSeasonal provides a refactored, modular forecasting system that
 generates weekly predictions for seasonal respiratory viruses using the
-EpiNow2 Bayesian framework. The package is designed for integration with
-the ResilientSims simulation platform.
+EpiNow2 Bayesian framework. The package is designed both for direct use
+as well as integration with theResilientSims simulation platform.
 
 ## Overview
 
-This package contains:
+High level structure:
 
-- **Forecasting Models**: EpiNow2-based Bayesian models for COVID-19,
-  Influenza, and RSV
-- **Data Processing**: Automated handling of surveillance data from
-  multiple sources
-- **Visualization**: Comprehensive plotting functions for forecast
-  results and comparisons
-- **Containerization**: Docker-ready structure for deployment in
-  simulation environments
+- **Core Forecasting Functions**: EpiNow2-based Bayesian models for
+  COVID-19, Influenza, and RSV (`forecast.R`)
+- **Visualization Pipeline**: Comprehensive plotting functions for
+  forecast results and comparisons (`figures.R`)
+- **Portal Data Export**: Standardized CSV generation for external
+  platforms like AirTable (`portal.R`)
+- **Command Line Interface**: Direct execution via `main.R` with
+  argument parsing
+- **ResilientSims Integration**: Docker-compatible wrapper via
+  `resilient_wrapper.R`
 
 ## Key Features
 
 - **Multi-pathogen forecasting**: Simultaneous modeling of COVID-19,
   Influenza, and RSV
-- **Weekly updates**: Designed for recurring forecast generation with
-  new surveillance data
-- **Comparison tools**: Validation plots comparing current forecasts
-  with previous results
-- **Flexible output**: Multiple output formats including figures, data
-  files, and structured results
+- **Modular architecture**: Clean separation of forecasting,
+  visualization, and export functions
+- **Flexible execution**: Direct command-line use or containerized
+  execution through ResilientSims
+- **Comprehensive outputs**: EpiNow2 results (.rds), validation plots
+  (.png), and portal exports (.csv)
 - **Resource management**: Optimized for high-memory, long-running
   computational environments
 
@@ -51,47 +53,131 @@ You can install the development version of ResilientSeasonal from
 pak::pak("TheResilientCollective/ResilientSeasonal")
 ```
 
-## Usage
+For development or direct usage, clone the repository and use `renv` for
+dependency management:
 
-The package is designed to run as a containerized simulator. The main
-workflow includes:
-
-1.  **Data Input**: Current surveillance data (Excel format) and delay
-    distributions (RDS format)
-2.  **Forecasting**: Execute EpiNow2 models for each pathogen
-3.  **Visualization**: Generate forecast plots and comparison figures
-4.  **Output**: Structured results for downstream analysis
-
-``` r
-# The package runs via main wrapper script
-# See inst/scripts/ for the complete workflow
-source("inst/scripts/running-epinow2-seasonal-virus-forecast.R")
-source("inst/scripts/make-figures.R")
-source("inst/scripts/make-files-portal.R")
+``` bash
+git clone https://github.com/TheResilientCollective/ResilientSeasonal.git
+cd ResilientSeasonal
+R -e "renv::restore()"
 ```
 
-## Input Data Requirements
+## Standard Usage
 
-- **Surveillance Data**: Excel files with time series data for each
-  pathogen
-- **Delay Distributions**: RDS files containing reporting delay
+### Project Structure
+
+The main functionality is organized in `inst/scripts/` with:
+
+- **`forecast.R`**: EpiNow2 forecasting functions with virus-specific
   parameters
-- **Configuration**: JSON parameters for forecast horizons and model
-  settings
+- **`figures.R`**: Visualization functions for plots and validation
+  charts
+- **`portal.R`**: Data export functions for external portal consumption
+- **`seasonal_forecast.R`**: Main orchestration function that
+  coordinates the complete pipeline
 
-## Output Structure
+### Command Line Interface
 
-- **Forecast Results**: Time series predictions with uncertainty
-  intervals
-- **Validation Plots**: Comparison of current vs. previous forecasts
-- **Summary Files**: Structured output for integration with external
-  systems
+The `main.R` script provides a command-line interface for direct
+execution:
+
+``` bash
+# Run complete forecasting pipeline
+Rscript inst/scripts/main.R --input_dir ./data --output_dir ./results
+
+# Skip figure generation (faster execution)
+Rscript inst/scripts/main.R --input_dir ./data --output_dir ./results --skip_figures
+
+# Skip portal file generation
+Rscript inst/scripts/main.R --input_dir ./data --output_dir ./results --skip_portal
+```
+
+### Core Function Usage
+
+The `seasonal_forecast.R` script provides the main interface function:
+
+``` r
+# Load the core function
+source("inst/scripts/seasonal_forecast.R")
+
+# Run complete forecasting pipeline
+run_seasonal_forecast(
+  input_dir = "./data",
+  output_dir = "./results",
+  skip_figures = FALSE,    # Generate visualization plots
+  skip_portal = FALSE      # Generate portal CSV files
+)
+```
+
+### Input Data Requirements
+
+The expected directory structure for input data:
+
+    input_dir/
+    ├── CurrentData/
+    │   ├── COVID_DATA_*.xlsx
+    │   ├── FLU_DATA_*.xlsx
+    │   └── RSV_DATA_*.xlsx
+    └── ReportDelays/
+        ├── report-delays-COVID.RDS
+        ├── report-delays-Influenza.RDS
+        └── report-delays-RSV.RDS
+
+**Required files:** - **Surveillance Data**: Excel files with time
+series case/hospitalization data - **Delay Distributions**: RDS files
+containing EpiNow2-compatible reporting delay parameters - **Column
+Requirements**: Data files must contain `date` and `confirm` columns
+
+### Output Structure
+
+The pipeline generates organized output in the specified directory:
+
+    output_dir/
+    ├── Results/                    # EpiNow2 forecast results
+    │   ├── epinow-COVID-*.rds
+    │   ├── epinow-Influenza-*.rds
+    │   └── epinow-RSV-*.rds
+    ├── Figures/                    # Visualization plots (if enabled)
+    │   ├── compare-infections-*.png
+    │   ├── covid-Rt-*.png
+    │   └── [additional plots]
+    └── ForAirTable/               # Portal export files (if enabled)
+        ├── COVID_Rt.csv
+        ├── COVID_reports.csv
+        └── [additional CSV files]
+
+**Output Types:** - **EpiNow2 Results**: Time series predictions with
+uncertainty intervals (.rds format) - **Validation Plots**: Multi-virus
+comparisons and forecast validation charts (.png format) - **Portal
+Files**: Standardized CSV exports for external platforms
+
+## ResilientSims Integration
+
+For containerized execution through the ResilientSims platform, use the
+`resilient_wrapper.R` script. This script:
+
+- Reads Docker environment variables for input/output paths
+- Parses runtime parameters from JSON configuration
+- Executes the core forecasting pipeline
+- Creates ResilientSims-compatible results summary
+
+Call this wrapper in the `execution_command` parameter when uploading to
+the ResilientSims API. Example POST body:
+
+``` json
+{
+...
+"execution_command": "cd $SIMULATOR_CODE_DIR && Rscript resilient_wrapper.R"
+}
+```
 
 ## Computational Requirements
 
-- **Memory**: ~8GB RAM for full three-pathogen forecasting
-- **Runtime**: Approximately 2 hours for complete workflow
-- **Storage**: ~250MB output files per forecast run
+- **Memory**: ~4-8GB RAM for full three-pathogen forecasting
+- **CPU**: 4+ cores recommended for parallel MCMC sampling
+- **Runtime**: ~10 Min on a docker image with above specs, running on a
+  16 core 2023 MacBook Pro.
+- **Storage**: ~300MB output files per forecast run
 
 ## Development
 
@@ -108,37 +194,27 @@ I (Rishi) have tried to ensure backward compatibility as much as
 possible. Some things I have changed for ease of use or standardization:
 
 - generated figure filenames all start with lower case virus name and
-  “-”. Previously this was mostly true, but there were a few “RSV-”
-  files along with the “rsv-” files.
-
+  “-”
+  - previously there was some variation
 - hardcoded paths to input and output directories have been
   parameterized
-
-  - the rds files for report delay input were located relative to
-    scripts and are now found under a parameterized ReportDelays
-    directory
+  - the rds files for report delay input were expected in the same
+    directory as scripts
+    - now expected under a parameterized ReportDelays directory
   - the expected filename report-delays-influenza.RDS has been changed
     to report-delays-Influenza.RDS so that all 3 files use the
-    virus_name variable directly
-
+    virus_name variable without converting to lower case
 - extra figures generated here
-
   - I extracted the figure generation logic into reusable functions and
     some of them are now called from a loop, generating some extra
     figures
-
-- bug in rsv-Rt-cases-hosp_Apr26-2025.png plot generation
-
+- fixed a bug in rsv-Rt-cases-hosp_Apr26-2025.png plot generation
   - original make-figures.R line 389 was using the plot from the wrong
     run
-
 - results files now use “.rds” extension
-
   - this helps with file type recognition
-
 - changed Rt priors to LogNormal distribution rather than list of hyper
   parameters
-
   - specifying as a list is deprecated
   - internally, these were fed to LogNormal, so I just pulled that out
 
