@@ -100,7 +100,7 @@ load_virus_data <- function(data_dir, virus_name, filename = NULL) {
   }
 
   # Load data
-  full_path <- paste0(data_dir, file_path)
+  full_path <- file.path(data_dir, file_path)
   data <- tryCatch(
     read_excel(full_path),
     error = function(e) {
@@ -199,7 +199,7 @@ load_virus_data <- function(data_dir, virus_name, filename = NULL) {
 #' @examples
 #' \dontrun{
 #' create_current_year_comparison(
-#'   paths = list(figures_dir = "./Figures/"),
+#'   paths = list(figures_dir = "./Figures"),
 #'   covid_data = covid_df,
 #'   flu_data = flu_df,
 #'   rsv_data = rsv_df,
@@ -212,7 +212,7 @@ create_current_year_comparison <- function(paths, covid_data, flu_data,
   virus_colors <- c("SARS-CoV-2" = "red", "Influenza" = "blue", "RSV" = "darkgreen")
   ppi <- 300
 
-  filename <- paste0(paths$figures_dir, "compare-infections-", output_date, ".png")
+  filename <- file.path(paths$figures_dir, paste0("compare-infections-", output_date, ".png"))
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
 
   p <- ggplot() +
@@ -268,7 +268,7 @@ create_current_year_comparison <- function(paths, covid_data, flu_data,
 #' @examples
 #' \dontrun{
 #' create_year_comparison(
-#'   paths = list(figures_dir = "./Figures/"),
+#'   paths = list(figures_dir = "./Figures"),
 #'   virus_data = covid_df,
 #'   virus_name = "COVID",
 #'   output_date = "Apr26-2025"
@@ -286,8 +286,8 @@ create_year_comparison <- function(paths, virus_data, virus_name, output_date) {
     "RSV" = "RSV"
   )
 
-  filename <- paste0(paths$figures_dir, tolower(virus_name), "-compare-years-",
-                     output_date, ".png")
+  filename <- file.path(paths$figures_dir,
+                         paste0(tolower(virus_name), "-compare-years-", output_date, ".png"))
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
 
   # Filter by years and create plot
@@ -387,7 +387,7 @@ relabel_partial_data_legend <- function(plot_data) {
 #' @examples
 #' \dontrun{
 #' create_forecast_plots(
-#'   paths = list(results_dir = "./Results/", figures_dir = "./Figures/"),
+#'   paths = list(results_dir = "./Results", figures_dir = "./Figures"),
 #'   virus_name = "COVID",
 #'   data_type = "cases",
 #'   output_date = "Apr26-2025"
@@ -399,8 +399,8 @@ create_forecast_plots <- function(paths, virus_name, data_type = "cases", output
 
   # Load results
   suffix <- if (data_type == "hosp") "-hosp" else ""
-  results_file <- paste0(paths$results_dir, "epinow-", virus_name, suffix, "-",
-                         output_date, ".rds")
+  results_file <- file.path(paths$results_dir,
+                            paste0("epinow-", virus_name, suffix, "-", output_date, ".rds"))
 
   if (!file.exists(results_file)) {
     cat("    WARNING: Results file not found:", results_file, "\n")
@@ -423,8 +423,8 @@ create_forecast_plots <- function(paths, virus_name, data_type = "cases", output
 
   # 1. R_t plot
   rt_plot <- relabel_partial_data_legend(results$plots$R)
-  filename <- paste0(paths$figures_dir, tolower(virus_name), "-Rt",
-                     suffix_label, "-", output_date, ".png")
+  filename <- file.path(paths$figures_dir,
+                        paste0(tolower(virus_name), "-Rt", suffix_label, "-", output_date, ".png"))
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
 
   p <- rt_plot + scale_x_continuous(breaks = date_breaks,
@@ -434,8 +434,8 @@ create_forecast_plots <- function(paths, virus_name, data_type = "cases", output
 
   # 2. Infections/Cases plot
   infections_plot <- relabel_partial_data_legend(results$plots$infections)
-  filename <- paste0(paths$figures_dir, tolower(virus_name), "-infections",
-                     suffix_label, "-", output_date, ".png")
+  filename <- file.path(paths$figures_dir,
+                        paste0(tolower(virus_name), "-infections", suffix_label, "-", output_date, ".png"))
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
 
   p <- infections_plot +
@@ -516,8 +516,8 @@ create_validation_plot <- function(paths, virus_name, data_type, output_date, da
   # Load previous week's results
   prev_date <- format(max(actual_data$date) - 1, "%b%d-%Y")
   suffix <- if (data_type == "hosp") "-hosp" else ""
-  prev_results_file <- paste0(paths$results_dir, "epinow-", virus_name, suffix,
-                              "-", prev_date, ".rds")
+  prev_results_file <- file.path(paths$results_dir,
+                                 paste0("epinow-", virus_name, suffix, "-", prev_date, ".rds"))
 
   if (!file.exists(prev_results_file)) {
     cat("    Previous week results not found for validation plot\n")
@@ -528,8 +528,8 @@ create_validation_plot <- function(paths, virus_name, data_type, output_date, da
   reports_plot <- relabel_partial_data_legend(results_prior_week$plots$reports)
 
   suffix_label <- if (data_type == "hosp") "-hosp" else "-infections"
-  filename <- paste0(paths$figures_dir, tolower(virus_name), suffix_label, "-",
-                     prev_date, "vsReal-", output_date, ".png")
+  base_name <- paste0(tolower(virus_name), suffix_label, "-", prev_date, "vsReal-", output_date, ".png")
+  filename <- file.path(paths$figures_dir, base_name)
 
   ppi <- 300
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
@@ -588,7 +588,7 @@ create_validation_plot <- function(paths, virus_name, data_type, output_date, da
 create_rt_comparison <- function(paths, virus_name, output_date, date_breaks, cases_rt_plot) {
 
   # Load hospitalization results
-  hosp_file <- paste0(paths$results_dir, "epinow-", virus_name, "-hosp-", output_date, ".rds")
+  hosp_file <- file.path(paths$results_dir, paste0("epinow-", virus_name, "-hosp-", output_date, ".rds"))
 
   if (!file.exists(hosp_file)) {
     cat("    Hospitalization results not found for R_t comparison\n")
@@ -603,8 +603,8 @@ create_rt_comparison <- function(paths, virus_name, output_date, date_breaks, ca
   # Standardize cases R_t plot
   cases_rt_std <- relabel_partial_data_legend(cases_rt_plot)
 
-  filename <- paste0(paths$figures_dir, tolower(virus_name), "-Rt-cases-hosp_",
-                     output_date, ".png")
+  filename <- file.path(paths$figures_dir,
+                        paste0(tolower(virus_name), "-Rt-cases-hosp_", output_date, ".png"))
 
   ppi <- 300
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
@@ -647,7 +647,7 @@ create_rt_comparison <- function(paths, virus_name, output_date, date_breaks, ca
 #' @examples
 #' \dontrun{
 #' create_hospital_plots(
-#'   paths = list(figures_dir = "./Figures/"),
+#'   paths = list(figures_dir = "./Figures"),
 #'   virus_name = "COVID",
 #'   output_date = "Apr26-2025",
 #'   date_breaks = date_breaks_vector,
@@ -659,7 +659,7 @@ create_hospital_plots <- function(paths, virus_name, output_date, date_breaks, r
   # Hospital reports plot
   reports_plot <- relabel_partial_data_legend(results$plots$reports)
 
-  filename <- paste0(paths$figures_dir, tolower(virus_name), "-hosp-", output_date, ".png")
+  filename <- file.path(paths$figures_dir, paste0(tolower(virus_name), "-hosp-", output_date, ".png"))
 
   ppi <- 300
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
@@ -674,19 +674,20 @@ create_hospital_plots <- function(paths, virus_name, output_date, date_breaks, r
 
 #' Generate all figures
 #'
-#' Base path must contain CurrenData and Results subdirs.  If none exists,
-#' a Figures subdir will be created.
+#' Creates all figure types for EpiNow2 results visualization including incidence
+#' comparisons, year-over-year trends, R_t estimates, and forecast validation.
+#' Uses the standardized paths structure with input data and results directories.
 #'
-#' @param base_dir Base directory containing input files (CurrentData/, Results/)
-#' @param work_dir Output directory for figures (defaults to base_dir for backward compatibility)
+#' @param paths Named list containing all required directory paths:
+#'   \item{current_data_dir}{Directory containing current surveillance data}
+#'   \item{results_dir}{Directory containing EpiNow2 forecast results}
+#'   \item{figures_dir}{Output directory for figure files}
 #'
-generate_all_figures <- function(base_dir = ".", work_dir = base_dir) {
-  paths = list(current_data_dir=paste0(base_dir, "/CurrentData/"),
-               results_dir=paste0(work_dir, "/Results/"),
-               figures_dir=paste0(work_dir, "/Figures/"))
-  if (!dir.exists(paths$figures_dir)) {
-    dir.create(paths$figures_dir)
-  }
+generate_all_figures <- function(paths) {
+  cat("Using paths:\n")
+  cat("  Current data:", paths$current_data_dir, "\n")
+  cat("  Results input:", paths$results_dir, "\n")
+  cat("  Figures output:", paths$figures_dir, "\n")
 
   cat("=== Creating EpiNow2 Figures ===\n")
 

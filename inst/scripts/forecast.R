@@ -61,7 +61,7 @@ library(data.table)
 #'   rt_prior = LogNormal(mean = 1.15, sd = 0.2),
 #'   stan_params = list(samples = 4000, warmup = 600, cores = 4),
 #'   output_name = "epinow-COVID",
-#'   results_dir = "./Results/"
+#'   results_dir = "./Results"
 #' )
 #' }
 run_epinow_estimation <- function(data, generation_time, delays, rt_prior, stan_params,
@@ -94,7 +94,7 @@ run_epinow_estimation <- function(data, generation_time, delays, rt_prior, stan_
   # Generate output filename with date
   forecast_date <- max(data$date) + 6
   date_suffix <- format(forecast_date, "%b%d-%Y")
-  filename <- paste0(results_dir, output_name, "-", date_suffix, ".rds")
+  filename <- file.path(results_dir, paste0(output_name, "-", date_suffix, ".rds"))
 
   # Save results
   saveRDS(results, file = filename)
@@ -121,7 +121,7 @@ run_virus_analysis <- function(paths, virus_name) {
 
   # Read report delay file
   delay_filename <- paste0("report-delays-", virus_name, ".RDS")
-  report_delay <- readRDS(file = paste0(paths$report_delays_dir, delay_filename))
+  report_delay <- readRDS(file = file.path(paths$report_delays_dir, delay_filename))
   cat("  Loaded report delays from:", delay_filename, "\n")
 
   # Read data file
@@ -131,7 +131,7 @@ run_virus_analysis <- function(paths, virus_name) {
     "RSV" = "RSV"
   )
   data_file <- grep(data_pattern, list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
-  raw_data <- read_excel(paste0(paths$current_data_dir, data_file))
+  raw_data <- read_excel(file.path(paths$current_data_dir, data_file))
   cat("  Loaded data from:", data_file, "\n")
 
   # Process cases
@@ -291,19 +291,20 @@ gen_virus_parameters <- function(virus_name) {
 
 #' Run all forecast options
 #'
-#' Base path must contain CurrenData and ReportDelays subdirs.  If none exists,
-#' a Results subdir will be created.
+#' Generate EpiNow2 forecasts for all supported viruses using the standardized
+#' paths structure. Processes COVID, Influenza, and RSV data.
 #'
-#' @param base_dir Base directory containing input files (CurrentData/, ReportDelays/)
-#' @param work_dir Output directory for results (defaults to base_dir for backward compatibility)
+#' @param paths Named list containing all required directory paths:
+#'   \item{current_data_dir}{Directory containing current surveillance data}
+#'   \item{report_delays_dir}{Directory containing report delay data}
+#'   \item{results_dir}{Output directory for forecast results}
 #'
-generate_all_forecasts <- function(base_dir, work_dir = base_dir) {
-  paths = list(current_data_dir=paste0(base_dir, "/CurrentData/"),
-               report_delays_dir=paste0(base_dir, "/ReportDelays/"),
-               results_dir=paste0(work_dir, "/Results/"))
-  if (!dir.exists(paths$results_dir)) {
-    dir.create(paths$results_dir)
-  }
+generate_all_forecasts <- function(paths) {
+  cat("Using paths:\n")
+  cat("  Current data:", paths$current_data_dir, "\n")
+  cat("  Report delays:", paths$report_delays_dir, "\n")
+  cat("  Results output:", paths$results_dir, "\n")
+
   # Process all viruses
   covid_results <- run_virus_analysis(paths, "COVID")
   flu_results <- run_virus_analysis(paths, "Influenza")
