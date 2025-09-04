@@ -32,148 +32,6 @@ library(readxl)
 library(gridExtra)
 library(data.table)
 
-#' Convert disease year and week to date
-#'
-#' @param yearD Disease surveillance year (e.g., 2024)
-#' @param weekD Disease surveillance week number (1-53)
-#' @return Date object representing the start of the specified disease week
-convert_to_date <- function(yearD, weekD) {
-  date <- ymd(paste(yearD, "01", "01", sep = "-")) + weeks(weekD - 1)
-  return(date)
-}
-
-#' Load and prepare virus data
-#'
-#' @param data_dir Directory to look for virus case data excel files
-#' @param virus_name Name of the virus for file pattern matching
-#' @param filename Optional specific filename to load (if NULL, chooses most recent)
-#' @return Data frame with processed date columns
-load_virus_data <- function(data_dir, virus_name, filename = NULL) {
-
-  # Validate virus name
-  pattern_map <- list(
-    "COVID" = "COVID",
-    "Influenza" = "FLU",
-    "RSV" = "RSV"
-  )
-
-  pattern <- pattern_map[[virus_name]]
-  if (is.null(pattern)) {
-    stop("Unknown virus name '", virus_name, "'. Valid options: ",
-         paste(names(pattern_map), collapse = ", "))
-  }
-
-  cat("Loading data for", virus_name, "...\n")
-
-  # Find matching files
-  if (is.null(filename)) {
-    all_files <- list.files(data_dir, full.names = FALSE)
-    matching_files <- grep(pattern, all_files, value = TRUE)
-
-    if (length(matching_files) == 0) {
-      stop("No data files found for virus '", virus_name, "' in directory: ", data_dir,
-           "\nLooked for files containing pattern: '", pattern, "'")
-    }
-
-    if (length(matching_files) > 1) {
-      # Get file info with creation times
-      file_paths <- file.path(data_dir, matching_files)
-      file_info <- file.info(file_paths)
-
-      # Choose most recent file
-      most_recent_idx <- which.max(file_info$mtime)
-      chosen_file <- matching_files[most_recent_idx]
-
-      cat("  Multiple files found for", virus_name, ". Choosing most recent:", chosen_file, "\n")
-    } else {
-      chosen_file <- matching_files[1]
-    }
-
-    file_path <- chosen_file
-  } else {
-    # Use specified filename
-    if (!file.exists(file.path(data_dir, filename))) {
-      stop("Specified file '", filename, "' not found in directory: ", data_dir)
-    }
-    file_path <- filename
-    cat("  Using specified file:", filename, "\n")
-  }
-
-  # Load data
-  full_path <- file.path(data_dir, file_path)
-  data <- tryCatch(
-    read_excel(full_path),
-    error = function(e) {
-      stop("Failed to read Excel file '", file_path, "': ", e$message)
-    }
-  )
-
-  cat("  Successfully loaded", nrow(data), "rows from:", file_path, "\n")
-
-  # Validate required date columns
-  has_disease_date <- "disease_year" %in% names(data) && "disease_week" %in% names(data)
-  has_epiweek <- "epiweek_start" %in% names(data)
-
-  if (!has_disease_date) {
-    stop("Missing required date columns for ", virus_name,
-         ". Need 'disease_year' and 'disease_week' columns. Available: ",
-         paste(names(data), collapse = ", "))
-  }
-
-  if (!has_epiweek) {
-    stop("Missing required 'epiweek_start' column for ", virus_name,
-         ". Available columns: ", paste(names(data), collapse = ", "))
-  }
-
-  # Process disease_year/disease_week to create date column
-  if (any(is.na(data$disease_year)) || any(is.na(data$disease_week))) {
-    stop("Missing values found in disease_year or disease_week columns for ", virus_name)
-  }
-
-  data$date <- tryCatch(
-    as.Date(mapply(convert_to_date, data$disease_year, data$disease_week) + 3, format = "%Y-%m-%d"),
-    error = function(e) {
-      stop("Failed to convert disease_year/disease_week to dates for ", virus_name, ": ", e$message)
-    }
-  )
-
-  cat("  Processed dates from disease_year/disease_week columns\n")
-
-  # Process epiweek_start column
-  data$epiweek_start <- tryCatch(
-    as.Date(data$epiweek_start),
-    error = function(e) {
-      stop("Failed to process epiweek_start column for ", virus_name, ": ", e$message)
-    }
-  )
-
-  if (any(is.na(data$epiweek_start))) {
-    warning("Some epiweek_start values could not be converted to dates for ", virus_name)
-  }
-
-  cat("  Processed epiweek_start column\n")
-
-  # Create month-day column for year comparisons
-  data$monthday <- tryCatch(
-    as.Date(format(ymd(data$epiweek_start), "%m-%d"), format = "%m-%d"),
-    error = function(e) {
-      stop("Failed to create monthday column for ", virus_name, ": ", e$message)
-    }
-  )
-
-  # Validate essential data columns
-  if (!"cases" %in% names(data)) {
-    stop("Required 'cases' column missing for ", virus_name,
-         ". Available columns: ", paste(names(data), collapse = ", "))
-  }
-
-  if (all(is.na(data$cases))) {
-    stop("All case values are NA for ", virus_name)
-  }
-
-  cat("  Data validation completed for", virus_name, "\n")
-  return(data)
-}
 
 #' Create current year comparison plot (all viruses together)
 #'
@@ -495,7 +353,7 @@ create_forecast_plots <- function(paths, virus_name, data_type = "cases", output
 create_validation_plot <- function(paths, virus_name, data_type, output_date, date_breaks) {
 
   # Load virus data to get actual observations
-  virus_data <- load_virus_data(paths$current_data_dir, virus_name)
+  virus_data <- load_input_data(paths, virus_name)
 
   # Create test data (last few observations)
   if (data_type == "hosp") {
@@ -693,9 +551,9 @@ generate_all_figures <- function(paths) {
 
   # Load all virus data
   cat("\nLoading virus data...\n")
-  covid_data <- load_virus_data(paths$current_data_dir, "COVID")
-  flu_data <- load_virus_data(paths$current_data_dir, "Influenza")
-  rsv_data <- load_virus_data(paths$current_data_dir, "RSV")
+  covid_data <- load_input_data(paths, "COVID")
+  flu_data <- load_input_data(paths, "Influenza")
+  rsv_data <- load_input_data(paths, "RSV")
 
   # Determine output date from most recent COVID data
   output_date <- format(max(covid_data$epiweek_start) + 6, "%b%d-%Y")

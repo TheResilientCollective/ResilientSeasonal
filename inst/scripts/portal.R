@@ -28,76 +28,40 @@ library(readxl)
 library(gridExtra)
 library(data.table)
 
-#' Load virus data and EpiNow2 results
+#' Load EpiNow2 results
 #'
-#' Loads both the raw virus surveillance data (Excel file) and corresponding
-#' EpiNow2 forecasting results (RDS file) for a specific virus. Maps virus
+#' Loads EpiNow2 forecasting results (RDS file) for a specific virus. Maps virus
 #' names to appropriate file patterns and validates file existence.
 #'
-#' @param data_dir Directory path containing Excel data files
-#' @param results_dir Directory path containing EpiNow2 RDS result files
+#' @param paths Directory paths for input and output
 #' @param virus_name Character string: "COVID", "Influenza", or "RSV"
 #' @param output_date Character string for date suffix in results filename (format: "MonDD-YYYY")
+#' @param is_hosp Boolean indicating if this is hospital admissions vs cases
 #'
-#' @return List with two elements:
-#'   \item{data}{Data frame containing raw virus surveillance data}
-#'   \item{results}{EpiNow2 results object with estimates and forecasts}
+#' @return EpiNow2 results object with estimates and forecasts
 #'
 #' @details
-#' File pattern mapping:
-#' - COVID → "COVID" pattern in Excel filename
-#' - Influenza → "FLU" pattern in Excel filename
-#' - RSV → "RSV" pattern in Excel filename
 #'
 #' Expected RDS filename format: epinow-{virus_name}-{output_date}.rds
 #'
 #' @examples
 #' \dontrun{
-#' covid_data <- load_virus_data_and_results(
-#'   data_dir = "./CurrentData",
-#'   results_dir = "./Results",
+#' forecast_results <- load_forecast_results(
+#'   paths = list(results_dir = "./Results"),
 #'   virus_name = "COVID",
-#'   output_date = "Apr26-2025"
+#'   output_date = "Apr26-2025",
+#'   is_hosp = FALSE
 #' )
 #' }
-load_virus_data_and_results <- function(data_dir, results_dir, virus_name, output_date) {
-
-  # Map virus names to file patterns
-  pattern_map <- list(
-    "COVID" = "COVID",
-    "Influenza" = "FLU",
-    "RSV" = "RSV"
-  )
-
-  pattern <- pattern_map[[virus_name]]
-  if (is.null(pattern)) {
-    stop("Unknown virus name: ", virus_name)
-  }
-
-  cat("Loading data and results for", virus_name, "...\n")
-
-  # Load data file
-  data_file <- grep(pattern, list.files(data_dir, full.names = FALSE), value = TRUE)
-  if (length(data_file) == 0) {
-    stop("No data file found for ", virus_name)
-  }
-
-  virus_data <- read_excel(file.path(data_dir, data_file))
-
-  # Load results
-  results_file <- file.path(results_dir, paste0("epinow-", virus_name, "-", output_date, ".rds"))
+load_forecast_results <- function(paths, virus_name, output_date, is_hosp) {
+  hosp_str <- ifelse(is_hosp, "-hosp-", "-")
+  fname <- paste0("epinow-", virus_name, hosp_str, output_date, ".rds")
+  results_file <- file.path(paths$results_dir, fname)
   if (!file.exists(results_file)) {
     stop("Results file not found: ", results_file)
   }
 
-  virus_results <- readRDS(results_file)
-
-  cat("  Loaded", nrow(virus_data), "data rows and results for", virus_name, "\n")
-
-  return(list(
-    data = virus_data,
-    results = virus_results
-  ))
+  readRDS(results_file)
 }
 
 #' Process cases data for portal export
@@ -380,41 +344,27 @@ generate_all_portal_files <- function(paths) {
   cat("  Results input:", paths$results_dir, "\n")
   cat("  Portal output:", paths$portal_dir, "\n")
 
-  # Load data files
-  cat("Loading virus data files...\n")
-  file_rsv <- grep(pattern = "RSV", list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
-  dat_rsv <- read_excel(file.path(paths$current_data_dir, file_rsv))
-
-  file_flu <- grep(pattern = "FLU", list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
-  dat_flu <- read_excel(file.path(paths$current_data_dir, file_flu))
-
-  file_covid <- grep(pattern = "COVID", list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
-  dat_covid <- read_excel(file.path(paths$current_data_dir, file_covid))
-
-  # Determine output date from most recent COVID data
-  output_date <- format(as.Date(max(dat_covid$epiweek_start)) + 6, "%b%d-%Y")
-  cat("Processing results for date:", output_date, "\n")
-
   # Process cases data for all viruses
   cat("\n=== Processing Cases Data ===\n")
   viruses <- c("COVID", "Influenza", "RSV")
-  virus_data <- list(COVID = dat_covid, Influenza = dat_flu, RSV = dat_rsv)
 
+  # pick up output date based on the first file processed
+  output_date <- "NONE"
   for (virus in viruses) {
-    virus_data_results <- load_virus_data_and_results(paths$current_data_dir, paths$results_dir, virus, output_date)
-    process_cases_data(virus, virus_data_results$data, virus_data_results$results, paths$portal_dir)
+    virus_data <- load_input_data(paths, virus)
+    if (output_date == "NONE") {
+      output_date <- format(as.Date(max(virus_data$epiweek_start)) + 6, "%b%d-%Y")
+      cat("Processing results for date:", output_date, "\n")
+    }
+    forecast_results <- load_forecast_results(paths, virus, output_date, FALSE)
+    process_cases_data(virus, virus_data, forecast_results, paths$portal_dir)
   }
 
   # Process hospital data for all viruses
   cat("\n=== Processing Hospital Data ===\n")
   for (virus in viruses) {
-    hosp_file <- file.path(paths$results_dir, paste0("epinow-", virus, "-hosp-", output_date, ".rds"))
-    if (file.exists(hosp_file)) {
-      hosp_results <- readRDS(hosp_file)
-      process_hospital_data(virus, hosp_results, paths$portal_dir)
-    } else {
-      cat("Warning: Hospital results file not found for", virus, "\n")
-    }
+    forecast_results = load_forecast_results(paths, virus, output_date, TRUE)
+    process_hospital_data(virus, forecast_results, paths$portal_dir)
   }
 
   cat("\n=== Portal data generation completed ===\n")

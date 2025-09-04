@@ -21,9 +21,6 @@
 
 # Load required libraries
 library(EpiNow2)
-library(lubridate)
-library(readxl)
-library(data.table)
 
 #' Run EpiNow2 estimation and save results
 #'
@@ -125,18 +122,11 @@ run_virus_analysis <- function(paths, virus_name) {
   cat("  Loaded report delays from:", delay_filename, "\n")
 
   # Read data file
-  data_pattern <- switch(virus_name,
-    "COVID" = "COVID",
-    "Influenza" = "FLU",
-    "RSV" = "RSV"
-  )
-  data_file <- grep(data_pattern, list.files(paths$current_data_dir, full.names = FALSE), value = TRUE)
-  raw_data <- read_excel(file.path(paths$current_data_dir, data_file))
-  cat("  Loaded data from:", data_file, "\n")
+  raw_data <- load_input_data(paths, virus_name)
 
   # Process cases
   cases_data <- data.frame(
-    date = as.Date(raw_data$epiweek_start),
+    date = raw_data$epiweek_start,
     confirm = raw_data$cases
   )
 
@@ -153,7 +143,7 @@ run_virus_analysis <- function(paths, virus_name) {
 
   # Process hospitalizations
   hosp_data <- data.frame(
-    date = as.Date(raw_data$epiweek_start),
+    date = raw_data$epiweek_start,
     confirm = raw_data$weekly_admissions
   )
 

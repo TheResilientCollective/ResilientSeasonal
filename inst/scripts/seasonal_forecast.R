@@ -22,6 +22,7 @@ if (file.exists("forecast.R") && file.exists("figures.R") && file.exists("portal
   script_dir <- "inst/scripts"
 }
 
+source(file.path(script_dir, "file_utils.R"))
 source(file.path(script_dir, "forecast.R"))
 source(file.path(script_dir, "figures.R"))
 source(file.path(script_dir, "portal.R"))
@@ -34,8 +35,10 @@ source(file.path(script_dir, "portal.R"))
 #'
 #' @param input_dir Directory containing input data files and configuration
 #' @param output_dir Directory for simulation results
+#' @param skip_forecast Skip the main simulation (default: FALSE)
 #' @param skip_figures Skip visualization plot generation (default: FALSE)
 #' @param skip_portal Skip portal file generation for export (default: FALSE)
+#' @param validate_inputs Check format of input data (default: FALSE)
 #'
 #' @details
 #' Expected input structure:
@@ -58,7 +61,12 @@ source(file.path(script_dir, "portal.R"))
 #' # Skip both optional outputs
 #' run_seasonal_forecast("./data", "./results", skip_figures = TRUE, skip_portal = TRUE)
 #' }
-run_seasonal_forecast <- function(input_dir, output_dir, skip_figures = FALSE, skip_portal = FALSE) {
+run_seasonal_forecast <- function(input_dir,
+                                  output_dir,
+                                  skip_forecast = FALSE,
+                                  skip_figures = FALSE,
+                                  skip_portal = FALSE,
+                                  validate_inputs = FALSE) {
   cat("=== ResilientSeasonal EpiNow2 Forecasting Pipeline ===\n")
   cat("Input directory:", input_dir, "\n")
   cat("Output directory:", output_dir, "\n")
@@ -70,8 +78,8 @@ run_seasonal_forecast <- function(input_dir, output_dir, skip_figures = FALSE, s
     # Input directories (under input_dir)
     report_delays_dir = file.path(input_dir, "ReportDelays"),
     current_data_dir = file.path(input_dir, "CurrentData"),
-    
-    # Output directories (under output_dir) 
+
+    # Output directories (under output_dir)
     results_dir = file.path(output_dir, "Results"),
     figures_dir = file.path(output_dir, "Figures"),
     portal_dir = file.path(output_dir, "ForAirTable")
@@ -86,20 +94,30 @@ run_seasonal_forecast <- function(input_dir, output_dir, skip_figures = FALSE, s
   cat("  Figures:", paths$figures_dir, "\n")
   cat("  Portal files:", paths$portal_dir, "\n")
 
-  # Create output directories
+  if (validate_inputs) {
+    for (virus in c("COVID", "Influenza", "RSV")) {
+      virus_data = load_input_data(paths, virus)
+      validate_inputs(virus_data, virus)
+    }
+  }
+
   dir.create(paths$results_dir, recursive = TRUE, showWarnings = FALSE)
   dir.create(paths$figures_dir, recursive = TRUE, showWarnings = FALSE)
   dir.create(paths$portal_dir, recursive = TRUE, showWarnings = FALSE)
 
   # Phase 1: Generate forecasts
-  cat("\n=== Phase 1: Generating Forecasts ===\n")
-  tryCatch({
-    generate_all_forecasts(paths)
-    cat("✓ Forecasting completed successfully\n")
-  }, error = function(e) {
-    cat("✗ Forecasting failed:", e$message, "\n")
-    stop("Forecasting phase failed")
-  })
+  if (skip_forecast) {
+    cat("\n=== Phase 1: Skipping Forecast Generation ===\n")
+  } else {
+    cat("\n=== Phase 1: Generating Forecasts ===\n")
+    tryCatch({
+      generate_all_forecasts(paths)
+      cat("✓ Forecasting completed successfully\n")
+    }, error = function(e) {
+      cat("✗ Forecasting failed:", e$message, "\n")
+      stop("Forecasting phase failed")
+    })
+  }
 
   # Phase 2: Generate figures (unless skipped)
   if (skip_figures) {
