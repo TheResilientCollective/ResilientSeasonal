@@ -180,6 +180,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
 
   # Add empty columns for estimates
   temp_report$Type <- NA
+  temp_report$Median <- NA
   temp_report$Lower90 <- NA
   temp_report$Lower50 <- NA
   temp_report$Lower20 <- NA
@@ -191,9 +192,8 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
   for (ii in 1:nrow(temp_report)) {
     matching_idx <- which(est_report1$date == temp_report$epiweek_start[ii])
     if (length(matching_idx) > 0) {
-      temp_report[ii, 4:10] <- c(
-        est_report1[matching_idx, 4],
-        est_report1[matching_idx, 6:11]
+      temp_report[ii, 4:11] <- c(
+        est_report1[matching_idx, 4:11]
       )
     }
   }
@@ -220,7 +220,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
       jj <- as.Date(new_dates[st])
       aux0 <- which(est_report1$date == jj)
       if (length(aux0) > 0) {
-        temp_report[ii, 4:10] <- c(est_report1[aux0, 4], est_report1[aux0, 6:11])
+        temp_report[ii, 4:11] <- c(est_report1[aux0, 4:11])
       }
       st <- st + 1
     }
