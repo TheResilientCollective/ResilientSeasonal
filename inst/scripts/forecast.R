@@ -73,9 +73,12 @@ run_epinow_estimation <- function(data, generation_time, delays, rt_prior, stan_
   cat("  Data range:", min(data_subset$date), "to", max(data_subset$date), "\n")
   cat("  MCMC samples:", stan_params$samples, "warmup:", stan_params$warmup, "\n")
 
+  accumulated_data <- fill_missing(data_subset,
+                                   missing_dates = "accumulate",
+                                   initial_accumulate = 7)
   # Run EpiNow2 estimation
   results <- epinow(
-    data = data_subset,
+    data = accumulated_data,
     generation_time = generation_time_opts(generation_time),
     delays = delay_opts(delays),
     rt = rt_opts(prior = rt_prior),
