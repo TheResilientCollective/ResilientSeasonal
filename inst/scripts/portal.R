@@ -158,11 +158,11 @@ standardize_partial_data_labels <- function(data_frame) {
 #' @param virus_data Data frame with raw historical virus surveillance data
 #' @param est_report1 Data frame with processed EpiNow2 estimates (includes Disease column)
 #'
-#' @return Data frame with columns: Disease, epiweek_start, cases, Type, Lower90, Lower50, Lower20, Upper20, Upper50, Upper90
+#' @return Data frame with columns: Disease, epiweek_end, cases, Type, Lower90, Lower50, Lower20, Upper20, Upper50, Upper90
 #'
 #' @details
 #' Processing workflow:
-#' 1. Starts with historical case data (epiweek_start, cases columns)
+#' 1. Starts with historical case data (epiweek_end, cases columns)
 #' 2. Adds empty estimate columns (Type, confidence intervals)
 #' 3. Fills estimates for dates that match historical data
 #' 4. Extends data range for forecast-only dates beyond historical period
@@ -175,7 +175,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
   # Start with historical data
   temp_report <- cbind(
     Disease = virus_name,
-    virus_data[, c("epiweek_start", "cases")]
+    virus_data[, c("epiweek_end", "cases")]
   )
 
   # Add empty columns for estimates
@@ -190,7 +190,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
 
   # Fill in estimates where dates match historical data
   for (ii in 1:nrow(temp_report)) {
-    matching_idx <- which(est_report1$date == temp_report$epiweek_start[ii])
+    matching_idx <- which(est_report1$date == temp_report$epiweek_end[ii])
     if (length(matching_idx) > 0) {
       temp_report[ii, 4:11] <- c(
         est_report1[matching_idx, 4:11]
@@ -199,7 +199,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
   }
 
   # Add forecast-only dates that extend beyond historical data
-  max_historical_date <- max(as.Date(temp_report$epiweek_start))
+  max_historical_date <- max(as.Date(temp_report$epiweek_end))
   max_forecast_date <- max(est_report1$date)
 
   if (max_forecast_date > max_historical_date) {
@@ -216,7 +216,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
     st <- 1
     for (ii in aux_ind:aux_ind2) {
       temp_report$Disease[ii] <- virus_name
-      temp_report$epiweek_start[ii] <- new_dates[st]
+      temp_report$epiweek_end[ii] <- new_dates[st]
       jj <- as.Date(new_dates[st])
       aux0 <- which(est_report1$date == jj)
       if (length(aux0) > 0) {
@@ -353,7 +353,7 @@ generate_all_portal_files <- function(paths) {
   for (virus in viruses) {
     virus_data <- load_input_data(paths, virus)
     if (output_date == "NONE") {
-      output_date <- format(as.Date(max(virus_data$epiweek_start)) + 6, "%b%d-%Y")
+      output_date <- format(as.Date(max(virus_data$epiweek_end)) + 6, "%b%d-%Y")
       cat("Processing results for date:", output_date, "\n")
     }
     forecast_results <- load_forecast_results(paths, virus, output_date, FALSE)

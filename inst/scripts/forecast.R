@@ -129,7 +129,7 @@ run_virus_analysis <- function(paths, virus_name) {
 
   # Process cases
   cases_data <- data.frame(
-    date = raw_data$epiweek_start,
+    date = raw_data$epiweek_end,
     confirm = raw_data$cases
   )
 
@@ -146,7 +146,7 @@ run_virus_analysis <- function(paths, virus_name) {
 
   # Process hospitalizations
   hosp_data <- data.frame(
-    date = raw_data$epiweek_start,
+    date = raw_data$epiweek_end,
     confirm = raw_data$weekly_admissions
   )
 

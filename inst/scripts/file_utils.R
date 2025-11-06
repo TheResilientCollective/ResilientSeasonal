@@ -13,16 +13,16 @@ library(data.table)
 #' the last 2 digits of the calendar years starting with July and ending with
 #' June, separated with an underscore (e.g., 7/1/2022 and 6/30/2023 both yield
 #' "22_23").  Since the forecast code expects a calendar year, we replace this
-#' field with just the year from the epiweek_start column.
+#' field with just the year from the epiweek_end column.
 #'
 #' NOTES:
 #' - We might want to go back to the July-June year format
 #' - Not really sure what the `date` field represents.  This was from original
 #'   make-figures.R
 #'
-#' @param data Data frame with disease_year, disease_week, epiweek_start columns
+#' @param data Data frame with disease_year, disease_week, epiweek_end columns
 #'
-#' @return Original data frame plus: date, monthday, epiweek_start (as Date)
+#' @return Original data frame plus: date, monthday, epiweek_end (as Date)
 #'
 process_virus_dates <- function(data) {
   # Helper function to convert disease year/week to date
@@ -31,16 +31,16 @@ process_virus_dates <- function(data) {
     return(date)
   }
 
-  # Process epiweek_start column
-  data$epiweek_start <- tryCatch(
-    as.Date(data$epiweek_start),
+  # Process epiweek_end column
+  data$epiweek_end <- tryCatch(
+    as.Date(data$epiweek_end),
     error = function(e) {
-      stop("Failed to process epiweek_start column: ", e$message)
+      stop("Failed to process epiweek_end column: ", e$message)
     }
   )
 
   # For csv, we need to overwrite.  For excel it should already be this
-  data$disease_year <- format(data$epiweek_start, "%Y")
+  data$disease_year <- format(data$epiweek_end, "%Y")
 
   # Process disease_year/disease_week to create date column (+3 days to get to Thursday)
   data$date <- tryCatch(
@@ -52,7 +52,7 @@ process_virus_dates <- function(data) {
 
   # Create month-day column for year-over-year comparisons
   data$monthday <- tryCatch(
-    as.Date(format(ymd(data$epiweek_start), "%m-%d"), format = "%m-%d"),
+    as.Date(format(ymd(data$epiweek_end), "%m-%d"), format = "%m-%d"),
     error = function(e) {
       stop("Failed to create monthday column: ", e$message)
     }
@@ -114,7 +114,7 @@ load_input_data <- function(paths, virus_name) {
 #'
 validate_virus_data <- function(data, virus_name) {
   # Check required columns
-  required_cols <- c("disease_year", "disease_week", "epiweek_start", "cases")
+  required_cols <- c("disease_year", "disease_week", "epiweek_end", "cases")
   missing_cols <- required_cols[!required_cols %in% names(data)]
   if (length(missing_cols) > 0) {
     stop("Missing required columns for ", virus_name, ": ",
@@ -127,8 +127,8 @@ validate_virus_data <- function(data, virus_name) {
     stop("Missing values found in disease_year or disease_week columns for ", virus_name)
   }
 
-  if (any(is.na(data$epiweek_start))) {
-    warning("Some epiweek_start values are missing for ", virus_name)
+  if (any(is.na(data$epiweek_end))) {
+    warning("Some epiweek_end values are missing for ", virus_name)
   }
 
   # Check cases column has some non-NA values

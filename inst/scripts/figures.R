@@ -41,9 +41,9 @@ library(data.table)
 #' of seasonal patterns and relative magnitudes.
 #'
 #' @param paths List containing directory paths (figures_dir for output)
-#' @param covid_data Data frame with COVID-19 case data (requires epiweek_start, cases columns)
-#' @param flu_data Data frame with Influenza case data (requires epiweek_start, cases columns)
-#' @param rsv_data Data frame with RSV case data (requires epiweek_start, cases columns)
+#' @param covid_data Data frame with COVID-19 case data (requires epiweek_end, cases columns)
+#' @param flu_data Data frame with Influenza case data (requires epiweek_end, cases columns)
+#' @param rsv_data Data frame with RSV case data (requires epiweek_end, cases columns)
 #' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY")
 #'
 #' @return NULL (creates PNG file as side effect)
@@ -76,17 +76,17 @@ create_current_year_comparison <- function(paths, covid_data, flu_data,
   p <- ggplot() +
     geom_line(
       data = covid_data[covid_data$date >= "2024-01-01", ],
-      aes(x = epiweek_start, y = cases, color = "SARS-CoV-2"),
+      aes(x = epiweek_end, y = cases, color = "SARS-CoV-2"),
       linewidth = 1.5
     ) +
     geom_line(
       data = flu_data[flu_data$date >= "2024-01-01", ],
-      aes(x = epiweek_start, y = cases, color = "Influenza"),
+      aes(x = epiweek_end, y = cases, color = "Influenza"),
       linewidth = 1.5
     ) +
     geom_line(
       data = rsv_data[rsv_data$date >= "2024-01-01", ],
-      aes(x = epiweek_start, y = cases, color = "RSV"),
+      aes(x = epiweek_end, y = cases, color = "RSV"),
       linewidth = 1.5
     ) +
     xlab("Date") +
@@ -110,7 +110,7 @@ create_current_year_comparison <- function(paths, covid_data, flu_data,
 #' start dates (COVID starts from April 2022, others from January 2022).
 #'
 #' @param paths List containing directory paths (figures_dir for output)
-#' @param virus_data Data frame with virus case data (requires epiweek_start, cases, monthday columns)
+#' @param virus_data Data frame with virus case data (requires epiweek_end, cases, monthday columns)
 #' @param virus_name Character string: "COVID", "Influenza", or "RSV"
 #' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY")
 #'
@@ -154,33 +154,33 @@ create_year_comparison <- function(paths, virus_data, virus_name, output_date) {
   # Add lines for each year (adjust start date for COVID)
   start_date_2022 <- if (virus_name == "COVID") "2022-04-01" else "2022-01-01"
 
-  if (nrow(virus_data[virus_data$epiweek_start >= start_date_2022 & virus_data$epiweek_start < "2023-01-01", ]) > 0) {
+  if (nrow(virus_data[virus_data$epiweek_end >= start_date_2022 & virus_data$epiweek_end < "2023-01-01", ]) > 0) {
     p <- p + geom_line(
-      data = virus_data[virus_data$epiweek_start >= start_date_2022 & virus_data$epiweek_start < "2023-01-01", ],
+      data = virus_data[virus_data$epiweek_end >= start_date_2022 & virus_data$epiweek_end < "2023-01-01", ],
       aes(x = monthday, y = cases, color = "2022"),
       linewidth = 1.5
     )
   }
 
-  if (nrow(virus_data[virus_data$epiweek_start >= "2023-01-01" & virus_data$epiweek_start < "2024-01-01", ]) > 0) {
+  if (nrow(virus_data[virus_data$epiweek_end >= "2023-01-01" & virus_data$epiweek_end < "2024-01-01", ]) > 0) {
     p <- p + geom_line(
-      data = virus_data[virus_data$epiweek_start >= "2023-01-01" & virus_data$epiweek_start < "2024-01-01", ],
+      data = virus_data[virus_data$epiweek_end >= "2023-01-01" & virus_data$epiweek_end < "2024-01-01", ],
       aes(x = monthday, y = cases, color = "2023"),
       linewidth = 1.5
     )
   }
 
-  if (nrow(virus_data[virus_data$epiweek_start >= "2024-01-01" & virus_data$epiweek_start < "2025-01-01", ]) > 0) {
+  if (nrow(virus_data[virus_data$epiweek_end >= "2024-01-01" & virus_data$epiweek_end < "2025-01-01", ]) > 0) {
     p <- p + geom_line(
-      data = virus_data[virus_data$epiweek_start >= "2024-01-01" & virus_data$epiweek_start < "2025-01-01", ],
+      data = virus_data[virus_data$epiweek_end >= "2024-01-01" & virus_data$epiweek_end < "2025-01-01", ],
       aes(x = monthday, y = cases, color = "2024"),
       linewidth = 1.5
     )
   }
 
-  if (nrow(virus_data[virus_data$epiweek_start >= "2025-01-01", ]) > 0) {
+  if (nrow(virus_data[virus_data$epiweek_end >= "2025-01-01", ]) > 0) {
     p <- p + geom_line(
-      data = virus_data[virus_data$epiweek_start >= "2025-01-01", ],
+      data = virus_data[virus_data$epiweek_end >= "2025-01-01", ],
       aes(x = monthday, y = cases, color = "2025"),
       linewidth = 1.5
     )
@@ -358,12 +358,12 @@ create_validation_plot <- function(paths, virus_name, data_type, output_date, da
   # Create test data (last few observations)
   if (data_type == "hosp") {
     actual_data <- data.frame(
-      date = as.Date(virus_data$epiweek_start),
+      date = as.Date(virus_data$epiweek_end),
       confirm = virus_data$weekly_admissions
     )
   } else {
     actual_data <- data.frame(
-      date = as.Date(virus_data$epiweek_start),
+      date = as.Date(virus_data$epiweek_end),
       confirm = virus_data$cases
     )
   }
@@ -556,7 +556,7 @@ generate_all_figures <- function(paths) {
   rsv_data <- load_input_data(paths, "RSV")
 
   # Determine output date from most recent COVID data
-  output_date <- format(max(covid_data$epiweek_start) + 6, "%b%d-%Y")
+  output_date <- format(max(covid_data$epiweek_end) + 6, "%b%d-%Y")
   cat("Output date:", output_date, "\n")
 
   # Create incidence comparison plots
