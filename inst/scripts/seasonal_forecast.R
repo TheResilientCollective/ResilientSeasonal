@@ -27,6 +27,9 @@ source(file.path(script_dir, "forecast.R"))
 source(file.path(script_dir, "figures.R"))
 source(file.path(script_dir, "portal.R"))
 
+#' Supported virus names
+SUPPORTED_VIRUSES <- c("COVID", "Influenza", "RSV")
+
 #' Core interface for EpiNow2 seasonal forecasting pipeline
 #'
 #' Executes the complete forecasting workflow including EpiNow2 estimation,
@@ -38,7 +41,10 @@ source(file.path(script_dir, "portal.R"))
 #' @param skip_forecast Skip the main simulation (default: FALSE)
 #' @param skip_figures Skip visualization plot generation (default: FALSE)
 #' @param skip_portal Skip portal file generation for export (default: FALSE)
-#' @param validate_inputs Check format of input data (default: FALSE)
+#' @param viruses Character vector of viruses to process; subset of
+#'   SUPPORTED_VIRUSES (default: all)
+#' @param include_cases Process case data (default: TRUE)
+#' @param include_hospitalizations Process hospitalization data (default: TRUE)
 #'
 #' @details
 #' Expected input structure:
@@ -50,6 +56,11 @@ source(file.path(script_dir, "portal.R"))
 #' - output_dir/Figures/ - Visualization plots (unless skipped)
 #' - output_dir/ForAirTable/ - Portal CSV files (unless skipped)
 #'
+#' A preflight pass runs before any forecasting: for every requested virus it
+#' loads the input file (fails loudly if missing or ambiguous) and validates
+#' that the columns required by the requested data types are present and
+#' populated.
+#'
 #' @examples
 #' \dontrun{
 #' # Generate everything (default)
@@ -58,18 +69,39 @@ source(file.path(script_dir, "portal.R"))
 #' # Skip figures only
 #' run_seasonal_forecast("./data", "./results", skip_figures = TRUE)
 #'
-#' # Skip both optional outputs
-#' run_seasonal_forecast("./data", "./results", skip_figures = TRUE, skip_portal = TRUE)
+#' # Only COVID case data
+#' run_seasonal_forecast("./data", "./results",
+#'                       viruses = "COVID",
+#'                       include_hospitalizations = FALSE)
 #' }
 run_seasonal_forecast <- function(input_dir,
                                   output_dir,
                                   skip_forecast = FALSE,
                                   skip_figures = FALSE,
                                   skip_portal = FALSE,
-                                  validate_inputs = FALSE) {
+                                  viruses = SUPPORTED_VIRUSES,
+                                  include_cases = TRUE,
+                                  include_hospitalizations = TRUE) {
+  # Validate parameters up front, before touching the filesystem
+  if (length(viruses) == 0) {
+    stop("`viruses` must contain at least one virus name")
+  }
+  unknown <- setdiff(viruses, SUPPORTED_VIRUSES)
+  if (length(unknown) > 0) {
+    stop("Unknown virus name(s): ", paste(unknown, collapse = ", "),
+         ". Supported: ", paste(SUPPORTED_VIRUSES, collapse = ", "))
+  }
+  if (!include_cases && !include_hospitalizations) {
+    stop("At least one of `include_cases` or `include_hospitalizations` must be TRUE")
+  }
+
   cat("=== ResilientSeasonal EpiNow2 Forecasting Pipeline ===\n")
   cat("Input directory:", input_dir, "\n")
   cat("Output directory:", output_dir, "\n")
+  cat("Viruses:", paste(viruses, collapse = ", "), "\n")
+  cat("Include cases:", include_cases, "\n")
+  cat("Include hospitalizations:", include_hospitalizations, "\n")
+  cat("Skip forecast:", skip_forecast, "\n")
   cat("Skip figures:", skip_figures, "\n")
   cat("Skip portal files:", skip_portal, "\n")
 
@@ -94,11 +126,14 @@ run_seasonal_forecast <- function(input_dir,
   cat("  Figures:", paths$figures_dir, "\n")
   cat("  Portal files:", paths$portal_dir, "\n")
 
-  if (validate_inputs) {
-    for (virus in c("COVID", "Influenza", "RSV")) {
-      virus_data = load_input_data(paths, virus)
-      validate_inputs(virus_data, virus)
-    }
+  # Preflight: fail fast on missing files or missing columns for the requested
+  # (virus x data-type) combinations, before any expensive work starts.
+  cat("\n=== Preflight: Validating Input Data ===\n")
+  for (virus in viruses) {
+    virus_data <- load_input_data(paths, virus)
+    validate_virus_data(virus_data, virus,
+                        include_cases = include_cases,
+                        include_hospitalizations = include_hospitalizations)
   }
 
   dir.create(paths$results_dir, recursive = TRUE, showWarnings = FALSE)
@@ -111,7 +146,7 @@ run_seasonal_forecast <- function(input_dir,
   } else {
     cat("\n=== Phase 1: Generating Forecasts ===\n")
     tryCatch({
-      generate_all_forecasts(paths)
+      generate_all_forecasts(paths, viruses, include_cases, include_hospitalizations)
       cat("✓ Forecasting completed successfully\n")
     }, error = function(e) {
       cat("✗ Forecasting failed:", e$message, "\n")
@@ -125,7 +160,7 @@ run_seasonal_forecast <- function(input_dir,
   } else {
     cat("\n=== Phase 2: Generating Figures ===\n")
     tryCatch({
-      generate_all_figures(paths)
+      generate_all_figures(paths, viruses, include_cases, include_hospitalizations)
       cat("✓ Figure generation completed successfully\n")
     }, error = function(e) {
       cat("✗ Figure generation failed:", e$message, "\n")
@@ -139,7 +174,7 @@ run_seasonal_forecast <- function(input_dir,
   } else {
     cat("\n=== Phase 3: Generating Portal Files ===\n")
     tryCatch({
-      generate_all_portal_files(paths)
+      generate_all_portal_files(paths, viruses, include_cases, include_hospitalizations)
       cat("✓ Portal file generation completed successfully\n")
     }, error = function(e) {
       cat("✗ Portal file generation failed:", e$message, "\n")

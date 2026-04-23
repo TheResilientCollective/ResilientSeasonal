@@ -109,12 +109,29 @@ load_input_data <- function(paths, virus_name) {
 #' issues early.  No need to check the result.  This function calls `stop` if
 #' any issues are found.
 #'
+#' The required columns depend on which data types (cases and/or
+#' hospitalizations) the run will actually use.  `cases` is checked only when
+#' `include_cases` is TRUE; `weekly_admissions` only when
+#' `include_hospitalizations` is TRUE.  Shared date columns are always checked.
+#'
 #' @param data Data frame loaded from virus data files
 #' @param virus_name Name of the virus (for error messages)
+#' @param include_cases Whether the run will process case data (default TRUE)
+#' @param include_hospitalizations Whether the run will process hospitalization
+#'   data (default TRUE)
 #'
-validate_virus_data <- function(data, virus_name) {
-  # Check required columns
-  required_cols <- c("disease_year", "disease_week", "epiweek_end", "cases")
+validate_virus_data <- function(data, virus_name,
+                                include_cases = TRUE,
+                                include_hospitalizations = TRUE) {
+  # Shared date columns are always required
+  required_cols <- c("disease_year", "disease_week", "epiweek_end")
+  if (include_cases) {
+    required_cols <- c(required_cols, "cases")
+  }
+  if (include_hospitalizations) {
+    required_cols <- c(required_cols, "weekly_admissions")
+  }
+
   missing_cols <- required_cols[!required_cols %in% names(data)]
   if (length(missing_cols) > 0) {
     stop("Missing required columns for ", virus_name, ": ",
@@ -131,9 +148,12 @@ validate_virus_data <- function(data, virus_name) {
     warning("Some epiweek_end values are missing for ", virus_name)
   }
 
-  # Check cases column has some non-NA values
-  if (all(is.na(data$cases))) {
+  if (include_cases && all(is.na(data$cases))) {
     stop("All case values are NA for ", virus_name)
+  }
+
+  if (include_hospitalizations && all(is.na(data$weekly_admissions))) {
+    stop("All weekly_admissions values are NA for ", virus_name)
   }
 
   # Basic data type checks

@@ -338,33 +338,39 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' # Process for specific directory structure
 #' generate_all_portal_files("/path/to/epinow2/analysis")
 #' }
-generate_all_portal_files <- function(paths) {
+generate_all_portal_files <- function(paths, viruses,
+                                      include_cases = TRUE,
+                                      include_hospitalizations = TRUE) {
   cat("Using paths:\n")
   cat("  Current data:", paths$current_data_dir, "\n")
   cat("  Results input:", paths$results_dir, "\n")
   cat("  Portal output:", paths$portal_dir, "\n")
 
-  # Process cases data for all viruses
-  cat("\n=== Processing Cases Data ===\n")
-  viruses <- c("COVID", "Influenza", "RSV")
+  # Load data for each requested virus (needed for cases processing and to
+  # determine the output date stamp when only hospitalizations are enabled).
+  virus_data_list <- setNames(
+    lapply(viruses, function(v) load_input_data(paths, v)),
+    viruses
+  )
 
-  # pick up output date based on the first file processed
-  output_date <- "NONE"
-  for (virus in viruses) {
-    virus_data <- load_input_data(paths, virus)
-    if (output_date == "NONE") {
-      output_date <- format(as.Date(max(virus_data$epiweek_end)) + 6, "%b%d-%Y")
-      cat("Processing results for date:", output_date, "\n")
+  first_data <- virus_data_list[[1]]
+  output_date <- format(as.Date(max(first_data$epiweek_end)) + 6, "%b%d-%Y")
+  cat("Processing results for date:", output_date, "\n")
+
+  if (include_cases) {
+    cat("\n=== Processing Cases Data ===\n")
+    for (virus in viruses) {
+      forecast_results <- load_forecast_results(paths, virus, output_date, FALSE)
+      process_cases_data(virus, virus_data_list[[virus]], forecast_results, paths$portal_dir)
     }
-    forecast_results <- load_forecast_results(paths, virus, output_date, FALSE)
-    process_cases_data(virus, virus_data, forecast_results, paths$portal_dir)
   }
 
-  # Process hospital data for all viruses
-  cat("\n=== Processing Hospital Data ===\n")
-  for (virus in viruses) {
-    forecast_results = load_forecast_results(paths, virus, output_date, TRUE)
-    process_hospital_data(virus, forecast_results, paths$portal_dir)
+  if (include_hospitalizations) {
+    cat("\n=== Processing Hospital Data ===\n")
+    for (virus in viruses) {
+      forecast_results <- load_forecast_results(paths, virus, output_date, TRUE)
+      process_hospital_data(virus, forecast_results, paths$portal_dir)
+    }
   }
 
   cat("\n=== Portal data generation completed ===\n")
