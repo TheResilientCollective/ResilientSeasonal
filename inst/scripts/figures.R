@@ -33,17 +33,23 @@ library(gridExtra)
 library(data.table)
 
 
-#' Create current year comparison plot (all viruses together)
+#' Virus display labels for current-year comparison plot legend.
+VIRUS_DISPLAY_LABELS <- c("COVID" = "SARS-CoV-2", "Influenza" = "Influenza", "RSV" = "RSV")
+
+#' Virus colors for current-year comparison plot.
+VIRUS_COLORS <- c("SARS-CoV-2" = "red", "Influenza" = "blue", "RSV" = "darkgreen")
+
+#' Create current year comparison plot for the given viruses
 #'
-#' Generates a multi-virus comparison plot showing case trends for COVID-19,
-#' Influenza, and RSV from January 1st of the current year onwards. Creates
-#' a line plot with distinct colors for each virus to facilitate comparison
-#' of seasonal patterns and relative magnitudes.
+#' Generates a multi-virus comparison plot showing case trends from
+#' January 1st of the current year onwards. Creates a line plot with
+#' distinct colors for each virus to facilitate comparison of seasonal
+#' patterns and relative magnitudes.
 #'
 #' @param paths List containing directory paths (figures_dir for output)
-#' @param covid_data Data frame with COVID-19 case data (requires epiweek_end, cases columns)
-#' @param flu_data Data frame with Influenza case data (requires epiweek_end, cases columns)
-#' @param rsv_data Data frame with RSV case data (requires epiweek_end, cases columns)
+#' @param virus_data_list Named list of virus data frames, keyed by virus name
+#'   (e.g., "COVID", "Influenza", "RSV"). Each frame needs epiweek_end and
+#'   cases columns.
 #' @param output_date Character string for date suffix in filename (format: "MonDD-YYYY")
 #'
 #' @return NULL (creates PNG file as side effect)
@@ -51,49 +57,30 @@ library(data.table)
 #' @details
 #' Output file: compare-infections-{output_date}.png
 #' Resolution: 8x5.2 inches at 300 DPI
-#' Color scheme: SARS-CoV-2 (red), Influenza (blue), RSV (dark green)
 #' Data filtering: Only includes data from 2024-01-01 onwards
-#'
-#' @examples
-#' \dontrun{
-#' create_current_year_comparison(
-#'   paths = list(figures_dir = "./Figures"),
-#'   covid_data = covid_df,
-#'   flu_data = flu_df,
-#'   rsv_data = rsv_df,
-#'   output_date = "Apr26-2025"
-#' )
-#' }
-create_current_year_comparison <- function(paths, covid_data, flu_data,
-                                           rsv_data, output_date) {
+create_current_year_comparison <- function(paths, virus_data_list, output_date) {
 
-  virus_colors <- c("SARS-CoV-2" = "red", "Influenza" = "blue", "RSV" = "darkgreen")
   ppi <- 300
 
   filename <- file.path(paths$figures_dir, paste0("compare-infections-", output_date, ".png"))
   png(file = filename, height = 5.2 * ppi, width = 8 * ppi, res = ppi, units = "px")
 
-  p <- ggplot() +
-    geom_line(
-      data = covid_data[covid_data$date >= "2024-01-01", ],
-      aes(x = epiweek_end, y = cases, color = "SARS-CoV-2"),
-      linewidth = 1.5
-    ) +
-    geom_line(
-      data = flu_data[flu_data$date >= "2024-01-01", ],
-      aes(x = epiweek_end, y = cases, color = "Influenza"),
-      linewidth = 1.5
-    ) +
-    geom_line(
-      data = rsv_data[rsv_data$date >= "2024-01-01", ],
-      aes(x = epiweek_end, y = cases, color = "RSV"),
-      linewidth = 1.5
-    ) +
+  # Build a single long-format frame so we can plot with one geom_line call.
+  frames <- lapply(names(virus_data_list), function(virus) {
+    data <- virus_data_list[[virus]]
+    subset_data <- data[data$date >= "2024-01-01", c("epiweek_end", "cases")]
+    subset_data$virus_label <- VIRUS_DISPLAY_LABELS[[virus]]
+    subset_data
+  })
+  combined <- do.call(rbind, frames)
+
+  p <- ggplot(combined, aes(x = epiweek_end, y = cases, color = virus_label)) +
+    geom_line(linewidth = 1.5) +
     xlab("Date") +
     ylab("Number of cases") +
     ggtitle("Current Year") +
     theme_bw() +
-    scale_color_manual(name = "legend", values = virus_colors) +
+    scale_color_manual(name = "legend", values = VIRUS_COLORS) +
     theme(legend.title = element_blank())
 
   print(p)
@@ -532,16 +519,20 @@ create_hospital_plots <- function(paths, virus_name, output_date, date_breaks, r
 
 #' Generate all figures
 #'
-#' Creates all figure types for EpiNow2 results visualization including incidence
-#' comparisons, year-over-year trends, R_t estimates, and forecast validation.
-#' Uses the standardized paths structure with input data and results directories.
+#' Creates all figure types for EpiNow2 results visualization for the
+#' requested viruses and data types.
 #'
 #' @param paths Named list containing all required directory paths:
 #'   \item{current_data_dir}{Directory containing current surveillance data}
 #'   \item{results_dir}{Directory containing EpiNow2 forecast results}
 #'   \item{figures_dir}{Output directory for figure files}
+#' @param viruses Character vector of virus names to process
+#' @param include_cases Include case data figures
+#' @param include_hospitalizations Include hospitalization figures
 #'
-generate_all_figures <- function(paths) {
+generate_all_figures <- function(paths, viruses,
+                                 include_cases = TRUE,
+                                 include_hospitalizations = TRUE) {
   cat("Using paths:\n")
   cat("  Current data:", paths$current_data_dir, "\n")
   cat("  Results input:", paths$results_dir, "\n")
@@ -549,30 +540,33 @@ generate_all_figures <- function(paths) {
 
   cat("=== Creating EpiNow2 Figures ===\n")
 
-  # Load all virus data
+  # Load data for each requested virus
   cat("\nLoading virus data...\n")
-  covid_data <- load_input_data(paths, "COVID")
-  flu_data <- load_input_data(paths, "Influenza")
-  rsv_data <- load_input_data(paths, "RSV")
+  virus_data_list <- setNames(
+    lapply(viruses, function(v) load_input_data(paths, v)),
+    viruses
+  )
 
-  # Determine output date from most recent COVID data
-  output_date <- format(max(covid_data$epiweek_end) + 6, "%b%d-%Y")
+  # Determine output date from the first requested virus's most recent data
+  first_data <- virus_data_list[[1]]
+  output_date <- format(max(first_data$epiweek_end) + 6, "%b%d-%Y")
   cat("Output date:", output_date, "\n")
 
-  # Create incidence comparison plots
+  # Incidence comparison across included viruses
   cat("\nCreating incidence comparison plots...\n")
-  create_current_year_comparison(paths, covid_data, flu_data, rsv_data, output_date)
+  create_current_year_comparison(paths, virus_data_list, output_date)
 
   cat("\nCreating year-over-year comparison plots...\n")
-  create_year_comparison(paths, covid_data, "COVID", output_date)
-  create_year_comparison(paths, flu_data, "Influenza", output_date)
-  create_year_comparison(paths, rsv_data, "RSV", output_date)
+  for (virus in viruses) {
+    create_year_comparison(paths, virus_data_list[[virus]], virus, output_date)
+  }
 
-  # Create forecast plots for each virus and data type
+  # Forecast plots per (virus, data_type) — filter data types by the booleans
+  data_types <- c()
+  if (include_cases) data_types <- c(data_types, "cases")
+  if (include_hospitalizations) data_types <- c(data_types, "hosp")
+
   cat("\nCreating forecast plots...\n")
-  viruses <- c("COVID", "Influenza", "RSV")
-  data_types <- c("cases", "hosp")
-
   for (virus in viruses) {
     cat("\nProcessing", virus, "...\n")
     for (dtype in data_types) {

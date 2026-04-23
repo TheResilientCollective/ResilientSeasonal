@@ -106,62 +106,73 @@ run_epinow_estimation <- function(data, generation_time, delays, rt_prior, stan_
   return(results)
 }
 
-#' Run EpiNow2 for both cases and hospitalizations
+#' Run EpiNow2 for cases and/or hospitalizations
 #'
 #' @param paths Directory paths for input and output
 #' @param virus_name Name of the virus (for file reading and output files)
-#' @param virus_params List containing all virus-specific parameters
+#' @param include_cases Process case data (default TRUE)
+#' @param include_hospitalizations Process hospitalization data (default TRUE)
 #'
-#' @return List with cases and hospitalizations results
-run_virus_analysis <- function(paths, virus_name) {
+#' @return List with `cases` and/or `hospitalizations` results (entries for
+#'   skipped data types are omitted)
+run_virus_analysis <- function(paths, virus_name,
+                               include_cases = TRUE,
+                               include_hospitalizations = TRUE) {
 
   cat("\n=== Processing", virus_name, "===\n")
 
   virus_params <- gen_virus_parameters(virus_name)
 
-  # Read report delay file
-  delay_filename <- paste0("report-delays-", virus_name, ".RDS")
-  report_delay <- readRDS(file = file.path(paths$report_delays_dir, delay_filename))
-  cat("  Loaded report delays from:", delay_filename, "\n")
+  # Read report delay file (only needed for cases)
+  report_delay <- NULL
+  if (include_cases) {
+    delay_filename <- paste0("report-delays-", virus_name, ".RDS")
+    report_delay <- readRDS(file = file.path(paths$report_delays_dir, delay_filename))
+    cat("  Loaded report delays from:", delay_filename, "\n")
+  }
 
   # Read data file
   raw_data <- load_input_data(paths, virus_name)
 
-  # Process cases
-  cases_data <- data.frame(
-    date = raw_data$epiweek_end,
-    confirm = raw_data$cases
-  )
+  results <- list()
 
-  cases_results <- run_epinow_estimation(
-    data = cases_data,
-    generation_time = virus_params$generation_time,
-    delays = virus_params$incubation + report_delay,
-    rt_prior = virus_params$rt_prior,
-    stan_params = virus_params$stan_cases,
-    output_name = paste0("epinow-", virus_name),
-    results_dir = paths$results_dir,
-    lookback_days = 180
-  )
+  if (include_cases) {
+    cases_data <- data.frame(
+      date = raw_data$epiweek_end,
+      confirm = raw_data$cases
+    )
 
-  # Process hospitalizations
-  hosp_data <- data.frame(
-    date = raw_data$epiweek_end,
-    confirm = raw_data$weekly_admissions
-  )
+    results$cases <- run_epinow_estimation(
+      data = cases_data,
+      generation_time = virus_params$generation_time,
+      delays = virus_params$incubation + report_delay,
+      rt_prior = virus_params$rt_prior,
+      stan_params = virus_params$stan_cases,
+      output_name = paste0("epinow-", virus_name),
+      results_dir = paths$results_dir,
+      lookback_days = 180
+    )
+  }
 
-  hosp_results <- run_epinow_estimation(
-    data = hosp_data,
-    generation_time = virus_params$generation_time,
-    delays = virus_params$incubation + virus_params$ed_delay,
-    rt_prior = virus_params$rt_prior,
-    stan_params = virus_params$stan_hospitalizations,
-    output_name = paste0("epinow-", virus_name, "-hosp"),
-    results_dir = paths$results_dir,
-    lookback_days = 120
-  )
+  if (include_hospitalizations) {
+    hosp_data <- data.frame(
+      date = raw_data$epiweek_end,
+      confirm = raw_data$weekly_admissions
+    )
 
-  return(list(cases = cases_results, hospitalizations = hosp_results))
+    results$hospitalizations <- run_epinow_estimation(
+      data = hosp_data,
+      generation_time = virus_params$generation_time,
+      delays = virus_params$incubation + virus_params$ed_delay,
+      rt_prior = virus_params$rt_prior,
+      stan_params = virus_params$stan_hospitalizations,
+      output_name = paste0("epinow-", virus_name, "-hosp"),
+      results_dir = paths$results_dir,
+      lookback_days = 120
+    )
+  }
+
+  return(results)
 }
 
 #' Virus-specific parameters and priors
@@ -284,24 +295,29 @@ gen_virus_parameters <- function(virus_name) {
 
 #' Run all forecast options
 #'
-#' Generate EpiNow2 forecasts for all supported viruses using the standardized
-#' paths structure. Processes COVID, Influenza, and RSV data.
+#' Generate EpiNow2 forecasts for the requested viruses and data types.
 #'
 #' @param paths Named list containing all required directory paths:
 #'   \item{current_data_dir}{Directory containing current surveillance data}
 #'   \item{report_delays_dir}{Directory containing report delay data}
 #'   \item{results_dir}{Output directory for forecast results}
+#' @param viruses Character vector of virus names to process
+#' @param include_cases Process case data
+#' @param include_hospitalizations Process hospitalization data
 #'
-generate_all_forecasts <- function(paths) {
+generate_all_forecasts <- function(paths, viruses,
+                                   include_cases = TRUE,
+                                   include_hospitalizations = TRUE) {
   cat("Using paths:\n")
   cat("  Current data:", paths$current_data_dir, "\n")
   cat("  Report delays:", paths$report_delays_dir, "\n")
   cat("  Results output:", paths$results_dir, "\n")
 
-  # Process all viruses
-  covid_results <- run_virus_analysis(paths, "COVID")
-  flu_results <- run_virus_analysis(paths, "Influenza")
-  rsv_results <- run_virus_analysis(paths, "RSV")
+  for (virus in viruses) {
+    run_virus_analysis(paths, virus,
+                       include_cases = include_cases,
+                       include_hospitalizations = include_hospitalizations)
+  }
 
   cat("\n=== All virus analyses completed ===\n")
 }

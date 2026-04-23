@@ -67,6 +67,9 @@ main_wrapper <- function() {
   # Parse runtime parameters from JSON file and convert to skip flags
   skip_figures <- FALSE
   skip_portal <- FALSE
+  viruses <- SUPPORTED_VIRUSES
+  include_cases <- TRUE
+  include_hospitalizations <- TRUE
 
   if (nzchar(runtime_params_file) && file.exists(runtime_params_file)) {
     tryCatch({
@@ -81,7 +84,22 @@ main_wrapper <- function() {
         skip_portal <- !params$generate_portal_files
       }
 
-      cat("Converted to skip flags: skip_figures =", skip_figures, ", skip_portal =", skip_portal, "\n")
+      # New filters: virus subset and per-data-type toggles
+      if (!is.null(params$viruses)) {
+        viruses <- as.character(params$viruses)
+      }
+      if (!is.null(params$cases)) {
+        include_cases <- isTRUE(params$cases)
+      }
+      if (!is.null(params$hospitalizations)) {
+        include_hospitalizations <- isTRUE(params$hospitalizations)
+      }
+
+      cat("Runtime params resolved:\n")
+      cat("  skip_figures =", skip_figures, ", skip_portal =", skip_portal, "\n")
+      cat("  viruses =", paste(viruses, collapse = ","), "\n")
+      cat("  include_cases =", include_cases,
+          ", include_hospitalizations =", include_hospitalizations, "\n")
     }, error = function(e) {
       cat("Warning: Failed to load runtime parameters:", e$message, "\n")
       cat("Continuing with default parameters (generate all)\n")
@@ -97,7 +115,10 @@ main_wrapper <- function() {
       input_dir = input_dir,
       output_dir = output_dir,
       skip_figures = skip_figures,
-      skip_portal = skip_portal
+      skip_portal = skip_portal,
+      viruses = viruses,
+      include_cases = include_cases,
+      include_hospitalizations = include_hospitalizations
     )
 
     # Create results summary for ResilientSims
