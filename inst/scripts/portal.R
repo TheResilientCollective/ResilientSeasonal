@@ -125,6 +125,10 @@ process_cases_data <- function(virus_name, virus_data, virus_results, portal_dir
   # Create comprehensive report combining historical and forecast data
   temp_report <- create_comprehensive_report(virus_name, virus_data, est_report1)
 
+  # Round-trip the caller's date column convention back to the output.
+  temp_report <- denormalize_date_column(temp_report, "epiweek_end",
+                                         input_date_col(virus_data))
+
   # Write output files
   rt_file <- file.path(portal_dir, paste0(virus_name, "_Rt.csv"))
   reports_file <- file.path(portal_dir, paste0(virus_name, "_reports.csv"))
@@ -133,6 +137,26 @@ process_cases_data <- function(virus_name, virus_data, virus_results, portal_dir
   write.csv(temp_report, file = reports_file, row.names = FALSE, na = "")
 
   cat("  Exported", virus_name, "cases data to portal files\n")
+}
+
+#' Rename and shift a normalized epiweek_end column back to the caller's
+#' original convention.  If the input used `epiweek_start`, values are shifted
+#' back by 6 days; otherwise the data frame is returned unchanged.  Preserves
+#' the original column position so downstream consumers reading by index still
+#' work.
+#'
+#' @param df Data frame containing a column named `from_col`
+#' @param from_col Internal column name (always "epiweek_end")
+#' @param to_col Caller's original column name ("epiweek_end" or "epiweek_start")
+denormalize_date_column <- function(df, from_col, to_col) {
+  if (to_col == from_col) {
+    return(df)
+  }
+  pos <- match(from_col, names(df))
+  df[[to_col]] <- as.Date(df[[from_col]]) - 6
+  df[[from_col]] <- NULL
+  new_order <- append(setdiff(names(df), to_col), to_col, after = pos - 1)
+  df[, new_order, drop = FALSE]
 }
 
 
