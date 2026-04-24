@@ -20,18 +20,37 @@ library(data.table)
 #' - Not really sure what the `date` field represents.  This was from original
 #'   make-figures.R
 #'
-#' @param data Data frame with disease_year, disease_week, epiweek_end columns
+#' @param data Data frame with disease_year, disease_week, and either
+#'   epiweek_end or epiweek_start columns
 #'
-#' @return Original data frame plus: date, monthday, epiweek_end (as Date)
+#' @return Original data frame plus: date, monthday, epiweek_end (as Date).
+#'   Carries an attribute `date_col` recording which date column the input
+#'   used ("epiweek_end" or "epiweek_start"), so downstream output can be
+#'   emitted in the caller's original convention.
 #'
 process_virus_dates <- function(data) {
   # Surface a clear error when input columns are missing, before later
   # operations produce confusing length-0 / NULL-replacement errors.
-  required <- c("epiweek_end", "disease_year", "disease_week")
+  has_end   <- "epiweek_end"   %in% names(data)
+  has_start <- "epiweek_start" %in% names(data)
+  if (!has_end && !has_start) {
+    stop("Input must contain either 'epiweek_end' or 'epiweek_start' column.",
+         "\nAvailable columns: ", paste(names(data), collapse = ", "))
+  }
+  required <- c("disease_year", "disease_week")
   missing_cols <- setdiff(required, names(data))
   if (length(missing_cols) > 0) {
     stop("Missing required input columns: ", paste(missing_cols, collapse = ", "),
          "\nAvailable columns: ", paste(names(data), collapse = ", "))
+  }
+
+  # Track which date column the input used so output can preserve it.
+  date_col <- if (has_end) "epiweek_end" else "epiweek_start"
+
+  # Normalize to epiweek_end semantics (Saturday end of CDC MMWR week).
+  # If only epiweek_start was provided, derive epiweek_end as start + 6 days.
+  if (!has_end) {
+    data$epiweek_end <- as.Date(data$epiweek_start) + 6
   }
 
   # Helper function to convert disease year/week to date
@@ -67,8 +86,24 @@ process_virus_dates <- function(data) {
     }
   )
 
+  attr(data, "date_col") <- date_col
+
   cat("  Date processing completed\n")
   return(data)
+}
+
+#' Get the input date column convention from a processed virus data frame
+#'
+#' Returns the column name ("epiweek_end" or "epiweek_start") that the caller
+#' provided in the original input.  Defaults to "epiweek_end" if the attribute
+#' is missing (e.g., the data frame went through an operation that dropped
+#' attributes).
+#'
+#' @param data Data frame returned from `process_virus_dates`/`load_input_data`
+#' @return Character string: "epiweek_end" or "epiweek_start"
+input_date_col <- function(data) {
+  col <- attr(data, "date_col")
+  if (is.null(col)) "epiweek_end" else col
 }
 
 #' Load input data for one virus
