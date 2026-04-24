@@ -25,6 +25,15 @@ library(data.table)
 #' @return Original data frame plus: date, monthday, epiweek_end (as Date)
 #'
 process_virus_dates <- function(data) {
+  # Surface a clear error when input columns are missing, before later
+  # operations produce confusing length-0 / NULL-replacement errors.
+  required <- c("epiweek_end", "disease_year", "disease_week")
+  missing_cols <- setdiff(required, names(data))
+  if (length(missing_cols) > 0) {
+    stop("Missing required input columns: ", paste(missing_cols, collapse = ", "),
+         "\nAvailable columns: ", paste(names(data), collapse = ", "))
+  }
+
   # Helper function to convert disease year/week to date
   convert_to_date <- function(yearD, weekD) {
     date <- ymd(paste(yearD, "01", "01", sep = "-")) + weeks(weekD - 1)
@@ -40,7 +49,7 @@ process_virus_dates <- function(data) {
   )
 
   # For csv, we need to overwrite.  For excel it should already be this
-  data$disease_year <- format(data$epiweek_end, "%Y")
+  data$disease_year <- as.integer(format(data$epiweek_end, "%Y"))
 
   # Process disease_year/disease_week to create date column (+3 days to get to Thursday)
   data$date <- tryCatch(

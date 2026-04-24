@@ -110,7 +110,7 @@ process_cases_data <- function(virus_name, virus_data, virus_results, portal_dir
 
   # Add observations to estimates
   est_report$Observations <- NA
-  for (ii in 1:length(obs_cases$date)) {
+  for (ii in seq_along(obs_cases$date)) {
     aux0 <- which(est_report$date == obs_cases$date[ii])
     est_report$Observations[aux0] <- obs_cases$confirm[ii]
   }
@@ -189,7 +189,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
   temp_report$Upper90 <- NA
 
   # Fill in estimates where dates match historical data
-  for (ii in 1:nrow(temp_report)) {
+  for (ii in seq_len(nrow(temp_report))) {
     matching_idx <- which(est_report1$date == temp_report$epiweek_end[ii])
     if (length(matching_idx) > 0) {
       temp_report[ii, 4:11] <- c(
@@ -207,7 +207,7 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
 
     # Add empty rows first
     aux_ind <- nrow(temp_report) + 1
-    for (ii in 1:length(new_dates)) {
+    for (ii in seq_along(new_dates)) {
       temp_report <- rbind(temp_report, NA)
     }
     aux_ind2 <- nrow(temp_report)
