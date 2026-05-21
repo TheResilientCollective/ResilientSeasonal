@@ -14,10 +14,10 @@
 #' - Automatic date range handling and forecast extension
 #'
 #' Output files (per virus):
-#' - {Virus}_Rt.csv: Reproduction number estimates with confidence intervals
-#' - {Virus}_reports.csv: Case data with historical observations and forecasts
-#' - {Virus}hosp_Rt.csv: Hospitalization R_t estimates
-#' - {Virus}hosp_reports.csv: Hospital admissions with forecasts
+#' - {Virus}_case_Rt.csv: R_t estimates from case data with confidence intervals
+#' - {Virus}_case_reports.csv: Case data with historical observations and forecasts
+#' - {Virus}_hosp_Rt.csv: Hospitalization R_t estimates
+#' - {Virus}_hosp_reports.csv: Hospital admissions with forecasts
 #'
 #' @author ResilientSeasonal Development Team
 
@@ -79,8 +79,8 @@ load_forecast_results <- function(paths, virus_name, output_date, is_hosp) {
 #'
 #' @details
 #' Creates two output files:
-#' - {virus_name}_Rt.csv: R_t estimates with confidence intervals
-#' - {virus_name}_reports.csv: Combined historical + forecast case data
+#' - {virus_name}_case_Rt.csv: R_t estimates with confidence intervals
+#' - {virus_name}_case_reports.csv: Combined historical + forecast case data
 #'
 #' Processing steps:
 #' 1. Extracts R_t and reported_cases estimates from EpiNow2 results
@@ -130,8 +130,8 @@ process_cases_data <- function(virus_name, virus_data, virus_results, portal_dir
                                          input_date_col(virus_data))
 
   # Write output files
-  rt_file <- file.path(portal_dir, paste0(virus_name, "_Rt.csv"))
-  reports_file <- file.path(portal_dir, paste0(virus_name, "_reports.csv"))
+  rt_file <- file.path(portal_dir, paste0(virus_name, "_case_Rt.csv"))
+  reports_file <- file.path(portal_dir, paste0(virus_name, "_case_reports.csv"))
 
   write.csv(cbind(Disease = virus_name, est_Rt[, -3]), file = rt_file, row.names = FALSE)
   write.csv(temp_report, file = reports_file, row.names = FALSE, na = "")
@@ -268,8 +268,8 @@ create_comprehensive_report <- function(virus_name, virus_data, est_report1) {
 #'
 #' @details
 #' Creates two output files:
-#' - {virus_name}hosp_Rt.csv: Hospitalization R_t estimates with confidence intervals
-#' - {virus_name}hosp_reports.csv: Hospital admission data (observed + forecasts)
+#' - {virus_name}_hosp_Rt.csv: Hospitalization R_t estimates with confidence intervals
+#' - {virus_name}_hosp_reports.csv: Hospital admission data (observed + forecasts)
 #'
 #' Key differences from case processing:
 #' - Filters to observed data and forecasts only (no historical extension)
@@ -319,8 +319,8 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
   est_report2 <- subset(est_report2, date_condition)
 
   # Write output files
-  rt_file <- file.path(portal_dir, paste0(virus_name, "hosp_Rt.csv"))
-  reports_file <- file.path(portal_dir, paste0(virus_name, "hosp_reports.csv"))
+  rt_file <- file.path(portal_dir, paste0(virus_name, "_hosp_Rt.csv"))
+  reports_file <- file.path(portal_dir, paste0(virus_name, "_hosp_reports.csv"))
 
   write.csv(cbind(Disease = virus_name, est_rt[, -3]),
             file = rt_file, row.names = FALSE)
@@ -344,8 +344,10 @@ process_hospital_data <- function(virus_name, virus_results, portal_dir) {
 #' @return NULL (creates multiple CSV files as side effects)
 #'
 #' Output files generated (12 total):
-#' - Cases: COVID_Rt.csv, COVID_reports.csv, Influenza_Rt.csv, Influenza_reports.csv, RSV_Rt.csv, RSV_reports.csv
-#' - Hospitalizations: COVIDhosp_Rt.csv, COVIDhosp_reports.csv, Influenzahosp_Rt.csv, Influenzahosp_reports.csv, RSVhosp_Rt.csv, RSVhosp_reports.csv
+#' - Cases: COVID_case_Rt.csv, COVID_case_reports.csv, Influenza_case_Rt.csv,
+#'   Influenza_case_reports.csv, RSV_case_Rt.csv, RSV_case_reports.csv
+#' - Hospitalizations: COVID_hosp_Rt.csv, COVID_hosp_reports.csv, Influenza_hosp_Rt.csv,
+#'   Influenza_hosp_reports.csv, RSV_hosp_Rt.csv, RSV_hosp_reports.csv
 #'
 #' Processing workflow:
 #' 1. Loads Excel data files for all three viruses
